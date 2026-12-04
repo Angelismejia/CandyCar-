@@ -2542,6 +2542,81 @@ input[type='checkbox'] {
   font-weight: 800;
 }
 
+/* ---------------------------------------------------------------------------
+   Panel de «Como se juega»
+--------------------------------------------------------------------------- */
+.ayuda-bloque {
+  margin-top: 1rem;
+}
+
+.ayuda-bloque:first-of-type {
+  margin-top: 0.6rem;
+}
+
+.ayuda-bloque h4 {
+  margin: 0 0 0.3rem;
+  font: 700 1rem/1.2 var(--display);
+  color: var(--chocolate);
+}
+
+.ayuda-bloque p {
+  margin: 0 0 0.4rem;
+  color: var(--texto-suave);
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.ayuda-bloque b {
+  color: var(--chocolate);
+}
+
+.ayuda-lista {
+  margin: 0.4rem 0;
+  padding-left: 1.1rem;
+  color: var(--texto-suave);
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.ayuda-lista li {
+  margin-bottom: 0.3rem;
+}
+
+.ayuda-nota {
+  padding: 0.5rem 0.7rem;
+  border-radius: 12px;
+  background: var(--vainilla);
+}
+
+.ayuda-objetos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.ayuda-objetos > div {
+  display: grid;
+  gap: 0.12rem;
+  padding: 0.55rem 0.7rem;
+  border: 2px solid var(--crema-borde);
+  border-radius: 14px;
+}
+
+.ayuda-objetos strong {
+  color: var(--chocolate);
+  font-size: 0.88rem;
+}
+
+.ayuda-objetos span {
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
 /* --- Foto de perfil --- */
 
 .tarjeta-perfil {

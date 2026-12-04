@@ -6,7 +6,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { TRACKS, getCharacter, type TrackId } from '@candy-car/shared';
+import { ITEMS, TRACKS, getCharacter, type TrackId } from '@candy-car/shared';
 import type { PerfilConRelacion, PerfilPublico } from '@candy-car/shared';
 import { formatTime, loadProgression, type Settings } from '../util.js';
 import { CabeceraPantalla } from './Submenus.js';
@@ -930,6 +930,77 @@ export function SettingsScreen({
               />
             </div>
           ))}
+        </div>
+
+        {/*
+          Como se juega.
+
+          Lo de los obstaculos no se adivina mirando: unos estan siempre y
+          otros se encienden y se apagan, y los que se apagan destellan antes
+          de volver. Sin saberlo parece que la pista te golpea a traicion.
+          Los objetos salen de la misma lista que usa la carrera, asi que si
+          se cambia uno, esta pantalla no se queda contando otra cosa.
+        */}
+        <div className="panel">
+          <h3 className="panel-titulo">Cómo se juega</h3>
+
+          <div className="ayuda-bloque">
+            <h4>Derrape y mini-turbo</h4>
+            <p>
+              Mantén <kbd>Espacio</kbd> —o <b>DERRAPE</b> en el móvil— al entrar en una curva. La
+              barra de derrape se va cargando; al soltarla con la barra llena sale un
+              <b> mini-turbo</b>, un acelerón corto. Encadenar derrapes es la forma de ganar
+              tiempo: por la recta sola no se adelanta.
+            </p>
+          </div>
+
+          <div className="ayuda-bloque">
+            <h4>Nitro</h4>
+            <p>
+              Se llena conduciendo bien y se gasta con <kbd>Shift</kbd>. En el móvil se usa solo
+              cuando está lleno. Mira la barra <b>NITRO</b> del marcador.
+            </p>
+          </div>
+
+          <div className="ayuda-bloque">
+            <h4>Obstáculos de la pista</h4>
+            <p>
+              Son los dulces repartidos por el circuito. Tocarlos te frena y te descoloca. Hay dos
+              clases, y la diferencia importa:
+            </p>
+            <ul className="ayuda-lista">
+              <li>
+                <b>Siempre puestos</b> — el caramelo y la piruleta. No se van nunca: hay que
+                esquivarlos.
+              </li>
+              <li>
+                <b>Van y vienen</b> — la nube, la magdalena, el helado y el bastón. Aparecen unos
+                segundos y se retiran. <b>Destellan justo antes de activarse</b>: ese parpadeo es
+                el aviso de que no pases.
+              </li>
+            </ul>
+            <p className="ayuda-nota">
+              Si acabas fuera de la pista, <kbd>R</kbd> —o el botón <b>↺</b> de arriba en el
+              móvil— te devuelve al trazado.
+            </p>
+          </div>
+
+          <div className="ayuda-bloque">
+            <h4>Objetos</h4>
+            <p>
+              Pasa por encima de una caja para coger uno y úsalo con <kbd>E</kbd>, o con el botón
+              de la estrella en el móvil. Solo se lleva uno a la vez, y lo que te toca depende de
+              la posición: si vas último salen cosas mejores.
+            </p>
+            <div className="ayuda-objetos">
+              {ITEMS.map((objeto) => (
+                <div key={objeto.id}>
+                  <strong>{objeto.name}</strong>
+                  <span>{objeto.description}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="panel">

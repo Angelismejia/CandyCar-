@@ -136,11 +136,13 @@ para la muesca del iPhone.
 | Hito | Qué falta |
 | --- | --- |
 | **4** | Habilidades especiales de los personajes, garage y tienda. Campeonato, contrarreloj y entrenamiento ya están hechos |
-| **5** | Pantalla partida y modo fiesta, audio sintetizado, presets de calidad gráfica |
+| **5** | Pantalla partida y modo fiesta, presets de calidad gráfica. El audio ya no: hay música de fondo y golpes sintetizados con `AudioContext` |
 
 Detalles menores:
 - La calidad gráfica se guarda pero todavía no cambia el render.
-- Los controles de volumen se guardan pero no hay audio que controlar.
+- El control de música suena y el de efectos también (los golpes contra los
+  obstáculos se sintetizan con `AudioContext` en `RaceEngine`). Lo que falta es
+  más variedad de efectos: motor, derrape y objetos siguen mudos.
 - Los karts 3D copian colores y motivos de las ilustraciones, pero siguen
   siendo modelos sencillos: no reproducen los faros de corazón ni el nivel de
   detalle del dibujo.

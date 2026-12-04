@@ -15,9 +15,9 @@
  *
  * Regla que se respeta sin excepciones: **ningún botón miente**. Lo
  * implementado se pulsa y funciona; lo que no, aparece atenuado con el hito en
- * el que llega. Igual con los datos del jugador: solo se muestran monedas y
- * trofeos porque existen de verdad en la progresión guardada. No hay gemas ni
- * nivel de experiencia inventados.
+ * el que llega. Igual con los datos del jugador: solo se muestran los trofeos,
+ * que son victorias de verdad. No hay gemas ni nivel de experiencia inventados,
+ * y tampoco monedas, que se guardan pero todavía no sirven para nada.
  */
 
 import { useMemo } from 'react';
@@ -28,7 +28,6 @@ import {
   IconoCopa,
   IconoEngranaje,
   IconoMando,
-  IconoMoneda,
   IconoTrofeo,
 } from './icons.js';
 import { Escenario } from './Escenario.js';
@@ -72,12 +71,15 @@ export function MainMenu({ settings, onAction }: MainMenuProps): JSX.Element {
         <IconoEngranaje />
       </button>
 
-      {/* ====== Monedas, trofeos y perfil, arriba a la derecha ====== */}
+      {/* ====== Trofeos y perfil, arriba a la derecha ====== */}
       <div className="hud-esquina-der">
-        <span className="chip-dato" title="Monedas conseguidas en carrera">
-          <IconoMoneda />
-          <b>{progresion.coins.toLocaleString('es-ES')}</b>
-        </span>
+        {/*
+          Aqui habia tambien un contador de monedas. Se quito: las monedas se
+          recogen en carrera y se guardan, pero no hacen nada ni se pueden
+          gastar en nada, porque el garaje y la tienda son del hito 4 y no
+          existen. Un contador de algo que no sirve ocupa sitio y promete una
+          recompensa que no llega. Vuelve el dia que haya donde gastarlas.
+        */}
         <span className="chip-dato" title="Trofeos (victorias)">
           <IconoCopa />
           <b>{progresion.trophies}</b>

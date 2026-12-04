@@ -7,7 +7,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { TRACKS, getCharacter, type TrackId } from '@candy-car/shared';
-import type { PerfilConRelacion } from '@candy-car/shared';
+import type { PerfilConRelacion, PerfilPublico } from '@candy-car/shared';
 import { formatTime, loadProgression, type Settings } from '../util.js';
 import { CabeceraPantalla } from './Submenus.js';
 import { ErrorAvatar, procesarAvatar } from './avatar.js';
@@ -78,6 +78,118 @@ function CampoContrasena({
 
 type PerfilTab = 'resumen' | 'records' | 'seguidores' | 'siguiendo' | 'amigos' | 'cuenta';
 
+/**
+ * Ficha de otro jugador.
+ *
+ * Desde la lista de amigos solo se veia el nombre y si estaba conectado. Esto
+ * ensena lo demas que el perfil ya guardaba y no se estaba usando: el piloto
+ * favorito, la bio, cuantas carreras lleva y desde cuando juega.
+ *
+ * No muestra seguidores ni seguidos a proposito: esos dos numeros no existen
+ * todavia —la pantalla de perfil los pinta como «—»—, y poner un cero aqui
+ * seria inventarselo.
+ */
+function FichaJugador({
+  perfil,
+  onCerrar,
+}: {
+  perfil: PerfilPublico;
+  onCerrar: () => void;
+}): JSX.Element {
+  useEffect(() => {
+    const alTeclear = (evento: KeyboardEvent): void => {
+      if (evento.key === 'Escape') onCerrar();
+    };
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
+  }, [onCerrar]);
+
+  const personaje = getCharacter(perfil.personaje);
+  const presencia =
+    perfil.presencia === 'en-carrera'
+      ? 'En carrera'
+      : perfil.presencia === 'conectado'
+        ? 'En línea'
+        : 'Desconectado';
+
+  // El perfil viene de Firestore, que no garantiza la forma: si a una cuenta
+  // vieja le falta `stats`, se ensena a cero en vez de romper la pantalla.
+  const stats = perfil.stats ?? { carreras: 0, victorias: 0, podios: 0 };
+  const desde = perfil.creado
+    ? new Date(perfil.creado).toLocaleDateString('es-ES', { year: 'numeric', month: 'long' })
+    : null;
+
+  return (
+    <div
+      className="ficha-jugador"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ficha-jugador-nombre"
+      onClick={(evento) => {
+        if (evento.target === evento.currentTarget) onCerrar();
+      }}
+    >
+      <div className="ficha-jugador-caja">
+        <button
+          type="button"
+          className="ficha-jugador-cerrar"
+          onClick={onCerrar}
+          aria-label="Cerrar la ficha"
+        >
+          ×
+        </button>
+
+        <header className="ficha-jugador-cabecera">
+          {perfil.avatar ? (
+            <img className="ficha-jugador-foto" src={perfil.avatar} alt="" />
+          ) : (
+            <span className="ficha-jugador-foto social-avatar" aria-hidden="true">
+              {perfil.nombre.slice(0, 1).toUpperCase()}
+            </span>
+          )}
+          <div>
+            <h3 id="ficha-jugador-nombre">{perfil.nombre}</h3>
+            <small>@{perfil.usuario}</small>
+            <span className={`ficha-jugador-presencia ficha-jugador-presencia--${perfil.presencia}`}>
+              {presencia}
+            </span>
+          </div>
+        </header>
+
+        {perfil.bio ? <p className="ficha-jugador-bio">{perfil.bio}</p> : null}
+
+        <div className="ficha-jugador-stats">
+          <div>
+            <strong>{stats.carreras}</strong>
+            <span>Carreras</span>
+          </div>
+          <div>
+            <strong>{stats.victorias}</strong>
+            <span>Victorias</span>
+          </div>
+          <div>
+            <strong>{stats.podios}</strong>
+            <span>Podios</span>
+          </div>
+        </div>
+
+        <dl className="ficha-jugador-datos-extra">
+          <div>
+            <dt>Piloto favorito</dt>
+            <dd>{personaje.name}</dd>
+          </div>
+          {desde ? (
+            <div>
+              <dt>Juega desde</dt>
+              <dd>{desde}</dd>
+            </div>
+          ) : null}
+        </dl>
+      </div>
+    </div>
+  );
+}
+
 export function PerfilScreen({
   settings,
   onChange,
@@ -107,6 +219,10 @@ export function PerfilScreen({
   const [claveNueva, setClaveNueva] = useState('');
   const [mensajeClave, setMensajeClave] = useState('');
   const [cambiandoClave, setCambiandoClave] = useState(false);
+  /** Ficha de otro jugador abierta encima del perfil, si hay alguna. */
+  const [ficha, setFicha] = useState<PerfilPublico | null>(null);
+  /** Id del jugador cuyo perfil se esta pidiendo, para avisar en su fila. */
+  const [abriendoFicha, setAbriendoFicha] = useState<string | null>(null);
   const [editarNombre, setEditarNombre] = useState(false);
   const [busquedaSocial, setBusquedaSocial] = useState('');
   const [resultadosSociales, setResultadosSociales] = useState<PerfilConRelacion[]>([]);
@@ -201,6 +317,29 @@ export function PerfilScreen({
       setMensajeClave(error instanceof Error ? error.message : 'No se pudo contactar con el servidor.');
     } finally {
       setCambiandoClave(false);
+    }
+  };
+
+  /**
+   * Abre la ficha de otro jugador.
+   *
+   * Las solicitudes y la busqueda ya traen el perfil entero, asi que esas se
+   * abren sin pedir nada. La lista de amigos solo guarda lo justo para pintar
+   * la fila, y ahi si hay que ir a buscarlo.
+   */
+  const abrirFicha = async (quien: PerfilPublico | string): Promise<void> => {
+    if (typeof quien !== 'string') {
+      setFicha(quien);
+      return;
+    }
+    setAbriendoFicha(quien);
+    setMensajeSocial('');
+    try {
+      const perfil = await accountClient.perfilDe(quien);
+      if (perfil) setFicha(perfil);
+      else setMensajeSocial('No se pudo abrir ese perfil.');
+    } finally {
+      setAbriendoFicha(null);
     }
   };
 
@@ -346,10 +485,25 @@ export function PerfilScreen({
                 <div><strong>{p.coins.toLocaleString('es-ES')}</strong><span>Monedas</span></div>
               </div>
             </section>
-            <div className="perfil-social-aviso">
-              <span className="perfil-aviso-icono" aria-hidden="true">i</span>
-              <span><strong>Tu perfil todavía es local.</strong> Tus seguidores, seguidos y amistades aparecerán aquí cuando conectemos las cuentas. No hay datos sociales inventados.</span>
-            </div>
+            {/*
+              Este aviso decia «tu perfil todavia es local, tus amistades
+              apareceran cuando conectemos las cuentas». Se escribio antes de
+              que existieran las cuentas, y desde entonces se mostraba siempre:
+              tambien a quien habia iniciado sesion y ya tenia amigos.
+
+              Ahora solo sale cuando de verdad no hay cuenta, que es el unico
+              caso en el que es cierto, y dice que hacer.
+            */}
+            {!cuenta && (
+              <div className="perfil-social-aviso">
+                <span className="perfil-aviso-icono" aria-hidden="true">i</span>
+                <span>
+                  <strong>Este perfil es solo de este aparato.</strong> Si entras en tu cuenta, la
+                  foto y tus amigos te acompañan a cualquier otro.
+                </span>
+                <button className="chip" onClick={() => setTab('cuenta')}>Ir a Cuenta</button>
+              </div>
+            )}
           </>
         )}
 
@@ -407,10 +561,15 @@ export function PerfilScreen({
                 <div className="social-lista">
                   {resultadosSociales.map((perfil) => (
                     <article className="social-jugador" key={perfil.id}>
-                      <div className="social-jugador-datos">
+                      <button
+                        type="button"
+                        className="social-jugador-datos social-jugador-abrir"
+                        onClick={() => void abrirFicha(perfil)}
+                        aria-label={`Ver el perfil de ${perfil.nombre}`}
+                      >
                         {perfil.avatar ? <img src={perfil.avatar} alt="" /> : <span className="social-avatar">{perfil.nombre.slice(0, 1).toUpperCase()}</span>}
                         <span><strong>{perfil.nombre}</strong><small>@{perfil.usuario}</small></span>
-                      </div>
+                      </button>
                       {perfil.relacion.amistad === 'amigos' ? <span className="social-estado">Amigos</span>
                         : perfil.relacion.amistad === 'pendiente-enviada' ? <span className="social-estado">Solicitud enviada</span>
                           : perfil.relacion.amistad === 'pendiente-recibida' ? (
@@ -429,7 +588,7 @@ export function PerfilScreen({
                     {comunidad.solicitudes.length === 0 ? <p className="social-ayuda">No tienes solicitudes pendientes.</p> : (
                       <div className="social-lista">
                         {comunidad.solicitudes.map(({ de }) => <article className="social-jugador" key={de.id}>
-                          <div className="social-jugador-datos"><span className="social-avatar">{de.nombre.slice(0, 1).toUpperCase()}</span><span><strong>{de.nombre}</strong><small>@{de.usuario}</small></span></div>
+                          <button type="button" className="social-jugador-datos social-jugador-abrir" onClick={() => void abrirFicha(de)} aria-label={`Ver el perfil de ${de.nombre}`}>{de.avatar ? <img src={de.avatar} alt="" /> : <span className="social-avatar">{de.nombre.slice(0, 1).toUpperCase()}</span>}<span><strong>{de.nombre}</strong><small>@{de.usuario}</small></span></button>
                           <div className="social-acciones"><button className="chip" onClick={() => void responderSolicitudAmistad(de.id, true)}>Aceptar</button><button className="boton-texto" onClick={() => void responderSolicitudAmistad(de.id, false)}>Rechazar</button></div>
                         </article>)}
                       </div>
@@ -438,7 +597,7 @@ export function PerfilScreen({
                     {comunidad.amigos.length === 0 ? <p className="social-ayuda">Todavía no tienes amigos. Búscalos arriba.</p> : (
                       <div className="social-lista">
                         {comunidad.amigos.map((amigo) => <article className="social-jugador" key={amigo.id}>
-                          <div className="social-jugador-datos">{amigo.avatar ? <img src={amigo.avatar} alt="" /> : <span className="social-avatar">{amigo.nombre.slice(0, 1).toUpperCase()}</span>}<span><strong>{amigo.nombre}</strong><small>@{amigo.usuario} · {amigo.presencia === 'desconectado' ? 'Desconectado' : amigo.presencia === 'en-carrera' ? 'En carrera' : 'En línea'}</small></span></div>
+                          <button type="button" className="social-jugador-datos social-jugador-abrir" onClick={() => void abrirFicha(amigo.id)} disabled={abriendoFicha === amigo.id} aria-label={`Ver el perfil de ${amigo.nombre}`}>{amigo.avatar ? <img src={amigo.avatar} alt="" /> : <span className="social-avatar">{amigo.nombre.slice(0, 1).toUpperCase()}</span>}<span><strong>{amigo.nombre}</strong><small>@{amigo.usuario} · {abriendoFicha === amigo.id ? 'Abriendo…' : amigo.presencia === 'desconectado' ? 'Desconectado' : amigo.presencia === 'en-carrera' ? 'En carrera' : 'En línea'}</small></span></button>
                         </article>)}
                       </div>
                     )}
@@ -508,6 +667,8 @@ export function PerfilScreen({
           </section>
         )}
       </div>
+
+      {ficha && <FichaJugador perfil={ficha} onCerrar={() => setFicha(null)} />}
     </div>
   );
 }

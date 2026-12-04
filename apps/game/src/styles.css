@@ -2288,6 +2288,192 @@ input[type='checkbox'] {
   }
 }
 
+/* ---------------------------------------------------------------------------
+   Ficha de otro jugador
+
+   Se abre al tocar a alguien en la lista de amigos, en las solicitudes o en
+   la busqueda. Ensena lo que el perfil ya guardaba y no se estaba viendo por
+   ningun sitio: piloto favorito, bio, carreras y desde cuando juega.
+--------------------------------------------------------------------------- */
+
+/* La fila de la lista pasa a ser un boton: hay que quitarle lo de boton y
+   dejarla como estaba, pero pulsable. */
+.social-jugador-abrir {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 12px;
+  transition: background 0.14s ease;
+}
+
+.social-jugador-abrir:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.social-jugador-abrir:focus-visible {
+  outline: 3px solid var(--oro);
+  outline-offset: 2px;
+}
+
+.social-jugador-abrir:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.ficha-jugador {
+  position: fixed;
+  z-index: 120;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: rgba(40, 22, 17, 0.72);
+  backdrop-filter: blur(7px);
+}
+
+.ficha-jugador-caja {
+  position: relative;
+  box-sizing: border-box;
+  width: min(100%, 420px);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 1.3rem;
+  border: 3px solid var(--crema-borde);
+  border-radius: 24px;
+  background: var(--blanco-calido);
+  color: var(--chocolate);
+  box-shadow: var(--sombra-l);
+}
+
+.ficha-jugador-cerrar {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: #f7e9d9;
+  color: var(--chocolate);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ficha-jugador-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding-right: 2.5rem;
+}
+
+.ficha-jugador-cabecera h3 {
+  margin: 0;
+  font: 700 1.35rem/1.15 var(--display);
+}
+
+.ficha-jugador-cabecera small {
+  display: block;
+  color: var(--texto-suave);
+  font-weight: 800;
+}
+
+.ficha-jugador-foto {
+  flex: 0 0 auto;
+  width: 72px;
+  height: 72px;
+  border: 3px solid var(--crema-borde);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.ficha-jugador-presencia {
+  display: inline-block;
+  margin-top: 0.3rem;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  background: var(--vainilla);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.ficha-jugador-presencia--conectado {
+  background: #d8f0dc;
+  color: #1f6b35;
+}
+
+.ficha-jugador-presencia--en-carrera {
+  background: #ffe2ef;
+  color: #b32457;
+}
+
+.ficha-jugador-bio {
+  margin: 0.9rem 0 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  font-weight: 700;
+  /* Una bio es texto de otra persona: que no rompa la caja. */
+  overflow-wrap: anywhere;
+}
+
+.ficha-jugador-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.ficha-jugador-stats div {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.6rem 0.3rem;
+  border: 2px solid var(--crema-borde);
+  border-radius: 14px;
+  text-align: center;
+}
+
+.ficha-jugador-stats strong {
+  font: 700 1.5rem/1 var(--display);
+}
+
+.ficha-jugador-stats span {
+  color: var(--texto-suave);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.ficha-jugador-datos-extra {
+  display: grid;
+  gap: 0.45rem;
+  margin: 1rem 0 0;
+}
+
+.ficha-jugador-datos-extra > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  font-size: 0.86rem;
+}
+
+.ficha-jugador-datos-extra dt {
+  color: var(--texto-suave);
+  font-weight: 800;
+}
+
+.ficha-jugador-datos-extra dd {
+  margin: 0;
+  font-weight: 800;
+}
+
 /* --- Foto de perfil --- */
 
 .tarjeta-perfil {

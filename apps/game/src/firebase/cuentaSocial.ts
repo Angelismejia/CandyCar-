@@ -390,6 +390,26 @@ class CuentaSocial {
     return { ok: true };
   }
 
+  /**
+   * Perfil publico de otra persona, para abrir su ficha desde la lista de
+   * amigos.
+   *
+   * La lista de amigos solo guarda lo justo para pintar la fila —nombre, foto
+   * y si esta conectado—, asi que para ensenar las estadisticas y la bio hay
+   * que ir a buscar el perfil entero. Se lee al abrirlo y no antes: son seis
+   * lecturas de Firestore que casi nunca se miran.
+   */
+  async perfilDe(id: string): Promise<PerfilPublico | null> {
+    const base = db();
+    if (!base) return null;
+    try {
+      const instantanea = await getDoc(doc(base, 'perfiles', id));
+      return instantanea.exists() ? perfilPublico(instantanea.data() as PerfilNube) : null;
+    } catch {
+      return null;
+    }
+  }
+
   async logout(): Promise<void> {
     try {
       await salirFirebase();

@@ -13,7 +13,7 @@ import { PerfilScreen, SettingsScreen } from './Menu.js';
 import { Personajes } from './Personajes.js';
 import { SubmenuJugar, SubmenuMultijugador } from './Submenus.js';
 import { SetupScreen } from './SetupScreen.js';
-import { RaceScreen } from './RaceScreen.js';
+import { RaceScreen } from './RaceScreenCargada.js';
 import type { JugadorLocal } from '../engine/RaceEngine.js';
 import { ConnectPhone } from './ConnectPhone.js';
 import { Online } from './Online.js';

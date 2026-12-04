@@ -20,7 +20,7 @@
  * y tampoco monedas, que se guardan pero todavía no sirven para nada.
  */
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getCharacter } from '@candy-car/shared';
 import {
   IconoBandera,
@@ -33,6 +33,7 @@ import {
 import { Escenario } from './Escenario.js';
 import { retratoDe } from './retratos.js';
 import { BotonInstalar } from './BotonInstalar.js';
+import { accountClient } from '../firebase/cuentaSocial.js';
 import { loadProgression, type Settings } from '../util.js';
 
 export type MenuAction =
@@ -50,6 +51,27 @@ interface MainMenuProps {
 }
 
 export function MainMenu({ settings, onAction }: MainMenuProps): JSX.Element {
+  /*
+    Avisos pendientes: solicitudes de amistad sin contestar y amigos con
+    mensajes sin leer.
+
+    Las dos cosas ya llegaban en tiempo real, pero solo las escuchaba la
+    pantalla de perfil: si no entrabas a mirar, no te enterabas de que te
+    habian escrito. Con el chat recien hecho, eso dejaba la funcion casi sin
+    usar. Aqui solo se cuenta; el detalle sigue estando dentro.
+  */
+  const [avisos, setAvisos] = useState(0);
+  useEffect(
+    () =>
+      accountClient.subscribeSocial((comunidad) =>
+        setAvisos(
+          comunidad.solicitudes.length +
+            comunidad.amigos.reduce((suma, amigo) => suma + amigo.sinLeer, 0),
+        ),
+      ),
+    [],
+  );
+
   const progresion = useMemo(() => loadProgression(), []);
   const personaje = getCharacter(settings.character);
   const colorKart = personaje.kartColors[settings.kartColor % personaje.kartColors.length]!;
@@ -87,8 +109,17 @@ export function MainMenu({ settings, onAction }: MainMenuProps): JSX.Element {
         <button
           className="chip-perfil"
           onClick={() => onAction('perfil')}
-          title="Tu perfil: estadísticas, seguidores y amigos"
+          title={
+            avisos > 0
+              ? `Tu perfil · ${avisos} aviso${avisos === 1 ? '' : 's'} sin ver`
+              : 'Tu perfil: estadísticas, seguidores y amigos'
+          }
         >
+          {avisos > 0 && (
+            <span className="chip-avisos" aria-label={`${avisos} avisos sin ver`}>
+              {avisos > 9 ? '9+' : avisos}
+            </span>
+          )}
           <span className="avatar" style={{ borderColor: colorKart }}>
             {settings.avatar ? (
               <img src={settings.avatar} alt="" />

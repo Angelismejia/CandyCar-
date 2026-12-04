@@ -2859,6 +2859,45 @@ input[type='checkbox'] {
   vertical-align: middle;
 }
 
+/* Globito de avisos sobre el botón de perfil del menú. */
+.chip-perfil {
+  position: relative;
+}
+
+.chip-avisos {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 2px solid var(--blanco-calido);
+  border-radius: 999px;
+  background: var(--fresa);
+  color: #fffaf3;
+  font: 900 0.68rem/1 var(--texto-fuente);
+}
+
+/* Mientras se descarga el motor 3D de la carrera. */
+.pantalla-cargando {
+  display: grid;
+  place-items: center;
+}
+
+.pantalla-cargando p {
+  position: relative;
+  z-index: 1;
+  padding: 0.8rem 1.4rem;
+  border: 3px solid var(--crema-borde);
+  border-radius: 999px;
+  background: var(--blanco-calido);
+  color: var(--chocolate);
+  font: 700 1rem var(--display);
+}
+
 /* --- Foto de perfil --- */
 
 .tarjeta-perfil {

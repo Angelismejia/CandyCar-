@@ -97,13 +97,33 @@ function reproducir(): void {
   }
 }
 
+/**
+ * Qué hacer con el primer toque (y con los siguientes).
+ *
+ * El reproductor no se crea hasta aquí, y esa es la diferencia que importa:
+ * crearlo descarga la API de YouTube, que son 1,8 MB —más que todo el juego
+ * junto— y se estaba bajando nada más abrir la web, antes de ver el menú.
+ *
+ * No se perdía nada esperando: ningún navegador deja sonar audio sin un
+ * gesto del usuario, así que esos 1,8 MB se bajaban para quedarse quietos.
+ * Ahora llegan cuando ya hay con qué sonar.
+ */
+function alGesto(): void {
+  if (!activa) return;
+  if (player) {
+    reproducir();
+    return;
+  }
+  void crearReproductor();
+}
+
 function instalarGesto(): void {
   if (gestoInstalado || typeof window === 'undefined') return;
   gestoInstalado = true;
   // En el móvil el audio solo se desbloquea con un gesto del usuario.
   // Cualquier toque o tecla sirve: así arranca al pulsar JUGAR o al conducir.
-  window.addEventListener('pointerdown', reproducir, { capture: true });
-  window.addEventListener('keydown', reproducir, { capture: true });
+  window.addEventListener('pointerdown', alGesto, { capture: true });
+  window.addEventListener('keydown', alGesto, { capture: true });
 }
 
 async function crearReproductor(): Promise<void> {
@@ -173,8 +193,9 @@ export function activarMusica(si: boolean): void {
     return;
   }
   instalarGesto();
+  // Si ya existe, se reanuda. Si no, se crea con el primer gesto: ver
+  // `alGesto`. Crearlo aquí descargaba la API de YouTube al abrir la web.
   if (player) reproducir();
-  else void crearReproductor();
 }
 
 /** Volumen entre 0 y 1. */

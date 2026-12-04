@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getTrack, NEUTRAL_INPUT } from '@candy-car/shared';
+import { NEUTRAL_INPUT, TRACKS } from '@candy-car/shared';
 import { createBotBrain, driveBot, RaceSimulation, type RacerSetup } from '../src/index.js';
 
 const racers: RacerSetup[] = Array.from({ length: 4 }, (_, i) => ({
@@ -12,13 +12,46 @@ const racers: RacerSetup[] = Array.from({ length: 4 }, (_, i) => ({
 }));
 
 describe('dynamic track obstacles', () => {
-  it('creates deterministic, avoidable hazards for Reino de Caramelo only', () => {
-    const candy = new RaceSimulation({ trackId: 'candy-kingdom', laps: 1, racers, seed: 71 });
-    const other = new RaceSimulation({ trackId: 'paraiso-caribeno', laps: 1, racers, seed: 71 });
-    expect(candy.trackObstacles).toHaveLength(8);
-    expect(candy.trackObstacles.map(({ id }) => id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(other.trackObstacles).toHaveLength(0);
-    expect(candy.trackObstacles.every((hazard) => Math.abs(hazard.lateral) < candy.track.halfWidth - hazard.radius)).toBe(true);
+  it('pone obstáculos en los seis mundos, y todos se pueden esquivar', () => {
+    // Antes solo tenía Reino de Caramelo: los otros cinco circuitos eran
+    // vueltas limpias. Este test recorre los seis.
+    for (const track of TRACKS) {
+      const race = new RaceSimulation({ trackId: track.id, laps: 1, racers, seed: 71 });
+      const obstaculos = race.trackObstacles;
+
+      expect(obstaculos.length).toBeGreaterThanOrEqual(7);
+      expect(obstaculos.map(({ id }) => id)).toEqual(
+        obstaculos.map((_, i) => i + 1),
+      );
+
+      for (const o of obstaculos) {
+        // Siempre queda hueco por el otro lado: un obstáculo puede obligar a
+        // frenar, pero no a chocar.
+        expect(Math.abs(o.lateral)).toBeLessThan(race.track.halfWidth - o.radius);
+        expect(o.distance).toBeGreaterThanOrEqual(0);
+        expect(o.distance).toBeLessThan(race.track.length);
+      }
+
+      // Y no se pisan entre ellos ni caen sobre una caja de objeto.
+      const posiciones = obstaculos.map((o) => o.distance).sort((a, b) => a - b);
+      for (let i = 1; i < posiciones.length; i++) {
+        expect(posiciones[i]! - posiciones[i - 1]!).toBeGreaterThan(12);
+      }
+      for (const caja of track.itemBoxes) {
+        const d = caja.t * race.track.length;
+        for (const o of obstaculos) {
+          expect(Math.abs(race.track.signedDistanceDelta(d, o.distance))).toBeGreaterThan(12);
+        }
+      }
+    }
+  });
+
+  it('coloca lo mismo en cada partida: cliente y servidor montan el mismo trazado', () => {
+    const a = new RaceSimulation({ trackId: 'volcan-rush', laps: 1, racers, seed: 1 });
+    const b = new RaceSimulation({ trackId: 'volcan-rush', laps: 1, racers, seed: 999 });
+    expect(a.trackObstacles.map((o) => [o.kind, Math.round(o.distance), Math.round(o.lateral)])).toEqual(
+      b.trackObstacles.map((o) => [o.kind, Math.round(o.distance), Math.round(o.lateral)]),
+    );
   });
 
   it('applies a caramel collision and lets AI racers continue through a race', () => {

@@ -47,6 +47,17 @@ import { RoomRegistry, sanearAjustes } from './rooms.js';
 import { buildControllerUrl, controllerPath, resolveBaseUrl } from './network.js';
 import { obtenerCertificado } from './cert.js';
 
+/*
+ * Primera linea que se imprime, antes de montar nada.
+ *
+ * Esta porque un despliegue en Render se quedo quince minutos sin abrir
+ * puerto y sin escribir ni una linea, y con el registro mudo no habia forma
+ * de saber si el proceso habia llegado a arrancar, si estaba instalando o si
+ * se habia caido antes de empezar. Con esto, el registro distingue los tres
+ * casos desde el primer segundo.
+ */
+console.log(`[arranque] CANDY CAR · node ${process.version} · PORT=${process.env.PORT ?? '(sin definir)'}`);
+
 const PORT = Number(process.env.PORT ?? 8787);
 const CONTROLLER_DEV_PORT = Number(process.env.CONTROLLER_PORT ?? 5274);
 const TTL_MINUTOS = Number(process.env.PAIRING_TTL_MINUTES ?? 10);
@@ -876,6 +887,29 @@ function sanearEntradaJuego(raw: unknown): InputState {
     respawn: o.respawn === true,
   };
 }
+
+/*
+ * Si abrir el puerto falla, se dice y se sale.
+ *
+ * Sin esto, un error aqui deja el proceso vivo y callado: el alojamiento no
+ * ve ningun puerto abierto, espera su tiempo y acaba cancelando el despliegue
+ * con un «no open ports detected» que no explica nada.
+ */
+httpServer.on('error', (e: NodeJS.ErrnoException) => {
+  console.error(`[arranque] no se pudo abrir el puerto ${PORT}: ${e.code ?? ''} ${e.message}`);
+  process.exit(1);
+});
+
+// Y lo mismo con cualquier fallo que nadie recoja: mejor morir con el motivo
+// escrito que seguir en pie sin servir a nadie.
+process.on('uncaughtException', (e) => {
+  console.error('[arranque] error no capturado:', e);
+  process.exit(1);
+});
+process.on('unhandledRejection', (e) => {
+  console.error('[arranque] promesa rechazada sin capturar:', e);
+  process.exit(1);
+});
 
 // Escuchamos en todas las interfaces: si solo escuchara en localhost, el
 // telefono no podria conectarse aunque estuviera en el mismo WiFi.

@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🍬 CANDY CAR
+<a href="https://candy-car-39eec.web.app">
+  <img src="apps/game/public/img/logo-candy-car.png" alt="CANDY CAR" width="420">
+</a>
 
 **Juego de karts arcade en 3D para navegador.**
 Seis pilotos, seis mundos de dulces, derrapes con mini-turbo, planeador
@@ -15,7 +17,8 @@ y tu teléfono como volante inalámbrico.
 
 **https://candy-car-39eec.web.app**
 
-Funciona en el navegador, sin instalar nada. También en el móvil.
+Funciona en el navegador, sin instalar nada. En el móvil, además,
+se puede añadir a la pantalla de inicio y abrirse como una app.
 
 </div>
 
@@ -52,13 +55,26 @@ convierte en volante: lo giras como si fuera el timón de verdad.
 ### Jugar directamente en el celular
 
 Abre el juego en el navegador del teléfono y empieza una carrera: los controles
-táctiles aparecen automáticamente. No hace falta emparejar el móvil ni escanear
-un QR. Desliza el dedo por **Volante** para girar; mantén **Gas** o **Freno**
-para acelerar o frenar. También puedes mantener **Derrape**, **Objeto** o
-**Rescate**. El botón de pausa está arriba a la derecha.
+táctiles aparecen solos. No hace falta emparejar nada ni escanear un QR.
+
+Están repartidos por pulgares. **Izquierdo:** la franja **Volante**, y nada
+más, para poder girar sin soltar. **Derecho:** **Gas**, **Derrape**, **Freno**
+y **Objeto**. Arriba a la derecha, lejos de los dos, el botón de **pausa** y el
+de **volver a la pista** (↺): ese teletransporta, así que está donde hay que ir
+a buscarlo y no donde se roza en una curva.
 
 Esto es distinto de usar el teléfono como volante inalámbrico de una carrera
 que se juega en la computadora; para ese modo, sigue los pasos de arriba.
+
+### Instalarlo como app
+
+En el móvil, el menú tiene un botón **Instalar app**. En Android y en el
+escritorio abre el diálogo del sistema; en iPhone hay que hacerlo desde
+*Compartir → Añadir a inicio*, porque Safari no ofrece otra forma. Una vez
+instalado se abre a pantalla completa, sin la barra del navegador.
+
+Las reglas y los objetos se explican dentro del juego, en **Configuración →
+Cómo se juega**.
 
 ---
 
@@ -70,11 +86,12 @@ que se juega en la computadora; para ese modo, sigue los pasos de arriba.
 | 🏎️ **6 pilotos** | Cada uno con su kart y su manejo |
 | 💨 **Derrape con carga** | Aguanta el derrape y suelta para el mini-turbo |
 | ✈️ **Planeador** | Rampas que te lanzan y planeas hasta caer |
-| 🎁 **7 objetos** | Repartidos según tu posición: quien va último recibe ataque, quien va primero defensa |
+| 🎁 **8 objetos** | Repartidos según tu posición: quien va último recibe ataque, quien va primero defensa |
 | 🤖 **Rivales con IA** | Siguen la trazada, derrapan y usan objetos |
 | 🌐 **Multijugador** | Salas con código de 5 letras, servidor con autoridad |
 | 📱 **Jugar en el móvil** | Controles táctiles en pantalla o teléfono como volante inalámbrico |
-| 👥 **Perfil y amigos** | Login opcional, seguidores, solicitudes y chat |
+| 👥 **Perfil y amigos** | Cuenta opcional, amigos, seguidores y solicitudes en tiempo real |
+| 📥 **Instalable** | Se añade a la pantalla de inicio y se abre como una app, sin barra del navegador |
 
 ---
 
@@ -139,6 +156,11 @@ Actions*):
 |---|---|
 | `FIREBASE_SERVICE_ACCOUNT` | Firebase Console → ⚙️ → Cuentas de servicio → *Generar clave privada* |
 
+Esa cuenta de servicio necesita además el rol **Firebase Rules Admin**
+(`roles/firebaserules.admin`) en *Google Cloud Console → IAM*. Sin él, el juego
+se publica igual pero el último paso —subir `firestore.rules`— falla con un
+`403 The caller does not have permission` y el despliegue entero sale en rojo.
+
 ---
 
 ## Contraseñas y seguridad
@@ -191,10 +213,12 @@ poder clonar el repositorio y programar.
 | `npm run dev` | Juego + servidor en modo desarrollo |
 | `npm run movil` | Igual, pero con `https` para los sensores del teléfono |
 | `npm test` | Los 93 tests |
-| `npm run typecheck` | Comprobar tipos de las tres aplicaciones |
+| `npm run typecheck` | Comprobar tipos de los cinco proyectos (las 3 apps y los 2 paquetes) |
 | `npm run build:clientes` | Compilar juego y volante |
 | `npm run build:hosting` | Dejar todo listo en `dist-hosting/` |
 | `npm start` | Arrancar solo el servidor (es lo que ejecuta Render) |
+| `npm run deploy:hosting` | Publicar el juego a mano en Firebase Hosting |
+| `npm run deploy:reglas` | Publicar solo las reglas e índices de Firestore |
 
 ---
 
@@ -209,6 +233,12 @@ El detalle, en [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 
 Ningún botón del menú miente: lo que todavía no existe aparece atenuado con la
 etiqueta del hito en el que llega.
+
+**Escrito pero sin pantalla:** el chat entre amigos. El motor está en
+[`apps/game/src/firebase/social.ts`](apps/game/src/firebase/social.ts) y las
+reglas de Firestore que lo protegen ya están puestas y desplegadas, pero no hay
+todavía ninguna ventana desde la que escribir, así que no se anuncia arriba
+como si se pudiera usar.
 
 ---
 

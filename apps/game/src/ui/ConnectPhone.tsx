@@ -17,9 +17,26 @@ export interface ConnectPhoneProps {
   onBack: () => void;
   /** Huecos que se ofrecen a los mandos. */
   slots: { slotId: string; label: string }[];
+  titulo?: string;
+  subtitulo?: string;
+  /**
+   * Modo fiesta: con esto, la pantalla deja de ser solo de emparejar y pasa
+   * a ser la sala de espera de una carrera en una misma pantalla. Recibe los
+   * huecos que han cogido un movil, en orden.
+   */
+  onEmpezar?: (huecos: { slotId: string; nombre: string }[]) => void;
+  /** Cuantos mandos hacen falta para poder empezar. */
+  minimo?: number;
 }
 
-export function ConnectPhone({ onBack, slots }: ConnectPhoneProps): JSX.Element {
+export function ConnectPhone({
+  onBack,
+  slots,
+  titulo = 'Conectar teléfono',
+  subtitulo = 'Tu móvil como volante inalámbrico',
+  onEmpezar,
+  minimo = 2,
+}: ConnectPhoneProps): JSX.Element {
   const [estado, setEstado] = useState<EstadoEnlace>(phoneLink.snapshot);
   const [qr, setQr] = useState<string | null>(null);
   const [segundos, setSegundos] = useState<number | null>(null);
@@ -75,11 +92,7 @@ export function ConnectPhone({ onBack, slots }: ConnectPhoneProps): JSX.Element 
     <div className="pantalla">
       <div className="fondo-animado" />
       <div className="config">
-        <CabeceraPantalla
-          titulo="Conectar teléfono"
-          subtitulo="Tu móvil como volante inalámbrico"
-          onBack={onBack}
-        />
+        <CabeceraPantalla titulo={titulo} subtitulo={subtitulo} onBack={onBack} />
 
         {estado.error && (
           <div className="panel" style={{ borderColor: '#f87171' }}>
@@ -251,6 +264,29 @@ export function ConnectPhone({ onBack, slots }: ConnectPhoneProps): JSX.Element 
             Servidor: {estado.conectado ? 'conectado' : 'sin conexión'}
             {estado.origen ? ` · URL por ${estado.origen}` : ''}
           </span>
+          {onEmpezar && (
+            <button
+              className="boton-grande"
+              disabled={mandos.length < minimo}
+              onClick={() =>
+                onEmpezar(
+                  // En el orden de los huecos, no en el de llegada: asi la
+                  // pantalla de arriba es siempre la del Jugador 1.
+                  slots
+                    .map((hueco) => {
+                      const m = estado.mandos.get(hueco.slotId);
+                      return m ? { slotId: hueco.slotId, nombre: m.nombre } : null;
+                    })
+                    .filter((x): x is { slotId: string; nombre: string } => x !== null),
+                )
+              }
+            >
+              {mandos.length < minimo
+                ? `Faltan ${minimo - mandos.length} mando${minimo - mandos.length === 1 ? '' : 's'}`
+                : `Empezar con ${mandos.length} jugadores`}{' '}
+              <span aria-hidden="true">→</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

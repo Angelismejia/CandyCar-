@@ -92,10 +92,27 @@ export interface HudSnapshot {
   coins: number;
   /** true mientras el escudo esté activo. */
   shield: boolean;
+  /**
+   * Modo fiesta: lo justo de cada jugador local, en orden de vista.
+   *
+   * Con un solo jugador va vacio y el HUD de siempre no cambia. Con varios,
+   * cada vista pinta encima su propia esquina: el HUD grande solo sabe del
+   * primero y en pantalla partida mentiria a los demas.
+   */
+  locales: { id: string; name: string; position: number; lap: number; speedKmh: number }[];
   standings: StandingRow[];
   /** Posiciones normalizadas 0..1 para el minimapa. */
   blips: { x: number; y: number; color: string; isPlayer: boolean }[];
   fps: number;
+}
+
+/** Un jugador sentado delante de esta misma pantalla. */
+export interface JugadorLocal {
+  /** Coincide con el hueco de mando del servidor: `jugador-1`, `jugador-2`… */
+  id: string;
+  name: string;
+  characterId: CharacterId;
+  kartColor: number;
 }
 
 export interface RaceEngineOptions {
@@ -104,6 +121,14 @@ export interface RaceEngineOptions {
   playerName: string;
   playerCharacter: CharacterId;
   playerKartColor: number;
+  /**
+   * Modo fiesta: varias personas en una pantalla, cada una con su mando.
+   *
+   * Si no viene, se juega como siempre: un solo corredor local, que es el
+   * caso de todos los demas modos. Si viene, se crea un corredor por cada
+   * uno y la pantalla se parte en tantas vistas como jugadores.
+   */
+  localPlayers?: JugadorLocal[];
   botCount: number;
   difficulty: Difficulty;
   /** Modo libre y entrenamiento arrancan sin cuenta atras. */
@@ -139,12 +164,70 @@ const BOT_NAMES = [
 export class RaceEngine {
   readonly simulation: RaceSimulation;
   readonly playerId = 'jugador-1';
+  /**
+   * Quien juega en esta pantalla, en orden de vista.
+   *
+   * Con un solo jugador es `['jugador-1']` y todo funciona como antes. El
+   * HUD de React y la camara siguen a `playerIds[0]`.
+   */
+  readonly playerIds: string[];
 
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private hudScene = new THREE.Scene();
   private hudCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  private chase: ChaseCamera;
+  /** Una camara por jugador local: cada vista sigue a su kart. */
+  private chases: ChaseCamera[] = [];
+
+  /**
+   * La camara del jugador 1.
+   *
+   * El HUD de React, el modo de camara y las sacudidas de los demas sitios
+   * hablan de «la camara» en singular porque hasta ahora solo habia una. Con
+   * modo fiesta sigue habiendo una principal: la del primero.
+   */
+  private get chase(): ChaseCamera {
+    return this.chases[0]!;
+  }
+
+  /** La camara de un corredor, si es uno de los que juegan aqui. */
+  private camaraDe(racerId: string | undefined): ChaseCamera | null {
+    if (!racerId) return null;
+    const i = this.playerIds.indexOf(racerId);
+    return i >= 0 ? (this.chases[i] ?? null) : null;
+  }
+
+  /**
+   * Como se reparte la pantalla.
+   *
+   * Dos jugadores van uno encima del otro y no lado a lado: en una carrera
+   * importa ver lejos hacia delante, y partir en vertical deja dos vistas
+   * estrechas donde no se ve venir nada. De tres en adelante, cuadrantes.
+   *
+   * Devuelve [x, y, ancho, alto] en pixeles, con el origen abajo a la
+   * izquierda, que es como los quiere WebGL.
+   */
+  private vistas(w: number, h: number): [number, number, number, number][] {
+    const n = this.playerIds.length;
+    if (n <= 1) return [[0, 0, w, h]];
+    if (n === 2) {
+      return [
+        [0, Math.floor(h / 2), w, Math.ceil(h / 2)],
+        [0, 0, w, Math.floor(h / 2)],
+      ];
+    }
+    const mw = Math.floor(w / 2);
+    const mh = Math.floor(h / 2);
+    const cuadrantes: [number, number, number, number][] = [
+      [0, mh, mw, h - mh],
+      [mw, mh, w - mw, h - mh],
+      [0, 0, mw, mh],
+      [mw, 0, w - mw, mh],
+    ];
+    return cuadrantes.slice(0, n);
+  }
+  /** Entradas que llegan de los moviles, por hueco de mando. */
+  private entradasMando = new Map<string, TouchInput | null>();
   private trackVisual: TrackVisual;
   private environment: EnvironmentHandle;
   private particles = new ParticleSystem();
@@ -183,16 +266,28 @@ export class RaceEngine {
     const track = getTrackGeometry(trackDef);
 
     // --- Pilotos --------------------------------------------------------
-    const racers: RacerSetup[] = [
-      {
-        id: this.playerId,
-        name: options.playerName,
-        kind: 'humano',
-        characterId: options.playerCharacter,
-        kartColor: options.playerKartColor,
-        difficulty: options.difficulty,
-      },
-    ];
+    // Sin modo fiesta hay un unico jugador local, que es el caso de siempre.
+    const locales: JugadorLocal[] =
+      options.localPlayers && options.localPlayers.length > 0
+        ? options.localPlayers
+        : [
+            {
+              id: this.playerId,
+              name: options.playerName,
+              characterId: options.playerCharacter,
+              kartColor: options.playerKartColor,
+            },
+          ];
+    this.playerIds = locales.map((j) => j.id);
+
+    const racers: RacerSetup[] = locales.map((j) => ({
+      id: j.id,
+      name: j.name,
+      kind: 'humano' as const,
+      characterId: j.characterId,
+      kartColor: j.kartColor,
+      difficulty: options.difficulty,
+    }));
     const botChars: CharacterId[] =
       options.botCharacters && options.botCharacters.length > 0
         ? options.botCharacters
@@ -231,7 +326,10 @@ export class RaceEngine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.autoClear = false;
 
-    this.chase = new ChaseCamera(canvas.clientWidth / Math.max(canvas.clientHeight, 1));
+    // Una camara por vista. El reparto de la pantalla decide la proporcion de
+    // cada una, asi que el aspecto real se ajusta en `resize`.
+    const aspectoInicial = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
+    this.chases = this.playerIds.map(() => new ChaseCamera(aspectoInicial));
 
     this.trackVisual = buildTrackVisual(track);
     this.scene.add(this.trackVisual.group);
@@ -298,7 +396,13 @@ export class RaceEngine {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h, false);
-    this.chase.resize(w / Math.max(h, 1));
+    // Cada camara toma la proporcion de su trozo de pantalla, no la del
+    // lienzo entero: si no, media pantalla sale estirada.
+    const vistas = this.vistas(w, h);
+    for (const [i, camara] of this.chases.entries()) {
+      const vista = vistas[i] ?? vistas[0]!;
+      camara.resize(vista[2] / Math.max(vista[3], 1));
+    }
   }
 
   private createGhostModel(): THREE.Group {
@@ -383,8 +487,18 @@ export class RaceEngine {
     this.input.setTouch(touch);
   }
 
-  setExternalInput(input: InputState | null): void {
-    this.input.setExternalInput(input);
+  /**
+   * Entrada que llega de un movil.
+   *
+   * El hueco de mando (`jugador-1`, `jugador-2`…) es el mismo identificador
+   * que lleva el corredor, asi que basta con guardarla bajo su nombre y en
+   * cada fotograma se le da a quien toca. Antes solo se atendia al jugador 1
+   * y lo que mandaban los demas moviles se tiraba.
+   */
+  setExternalInput(input: InputState | null, slotId = this.playerId): void {
+    this.entradasMando.set(slotId, input as unknown as TouchInput | null);
+    // El jugador 1 ademas comparte el teclado de esta maquina.
+    if (slotId === this.playerId) this.input.setExternalInput(input);
   }
 
   start(): void {
@@ -454,6 +568,11 @@ export class RaceEngine {
     return v.find((c) => c.id === this.playerId) ?? v[0]!;
   }
 
+  /** Un corredor concreto por su id, para seguirlo con su camara. */
+  private corredorDe(id: string): VistaCorredor | null {
+    return this.vista().find((c) => c.id === id) ?? null;
+  }
+
   /** Fase, cuenta atrás y cronómetro, vengan de donde vengan. */
   private reloj(): { phase: RacePhase; countdown: number; raceTimeMs: number; elapsed: number } {
     const o = this.options.online;
@@ -481,12 +600,19 @@ export class RaceEngine {
     const online = this.options.online;
 
     if (!this.paused) {
+      // El jugador 1 lleva el teclado de esta maquina (y su movil, si lo
+      // emparejo). Del segundo en adelante solo mandan sus moviles.
       const input = this.input.poll(dt);
       if (online) {
         // Online: la verdad la pone el servidor. Aquí solo se predice.
         online.avanzar(dt, input);
       } else {
         this.simulation.setInput(this.playerId, input);
+        for (let i = 1; i < this.playerIds.length; i++) {
+          const id = this.playerIds[i]!;
+          const mando = this.entradasMando.get(id);
+          if (mando) this.simulation.setInput(id, mando as unknown as InputState);
+        }
         this.simulation.advance(dt);
         this.handleEvents();
       }
@@ -505,7 +631,12 @@ export class RaceEngine {
     }
 
     // --- Camara y efectos de pantalla --------------------------------------
-    this.chase.update(player.state, dt, player.maxSpeed);
+    for (const [i, camara] of this.chases.entries()) {
+      const suyo = i === 0 ? player : this.corredorDe(this.playerIds[i]!) ?? player;
+      camara.update(suyo.state, dt, suyo.maxSpeed);
+    }
+    // El entorno se coloca una vez, alrededor de la vista principal: es
+    // decorado lejano y repetirlo por vista no cambiaria lo que se ve.
     this.environment.update(dt, time, this.chase.camera.position);
     this.pickups.update(
       time,
@@ -521,7 +652,26 @@ export class RaceEngine {
 
     // --- Dibujar -----------------------------------------------------------
     this.renderer.clear();
-    this.renderer.render(this.scene, this.chase.camera);
+    if (this.chases.length === 1) {
+      this.renderer.setScissorTest(false);
+      this.renderer.setViewport(0, 0, this.canvas.width, this.canvas.height);
+      this.renderer.render(this.scene, this.chase.camera);
+    } else {
+      // Pantalla partida: una pasada por jugador, recortada a su trozo.
+      // `setScissor` evita que cada pasada borre o pinte fuera de su vista.
+      const w = this.canvas.clientWidth || window.innerWidth;
+      const h = this.canvas.clientHeight || window.innerHeight;
+      const vistas = this.vistas(w, h);
+      this.renderer.setScissorTest(true);
+      for (const [i, camara] of this.chases.entries()) {
+        const [x, y, vw, vh] = vistas[i] ?? vistas[0]!;
+        this.renderer.setViewport(x, y, vw, vh);
+        this.renderer.setScissor(x, y, vw, vh);
+        this.renderer.render(this.scene, camara.camera);
+      }
+      this.renderer.setScissorTest(false);
+      this.renderer.setViewport(0, 0, w, h);
+    }
     this.renderer.clearDepth();
     this.renderer.render(this.hudScene, this.hudCamera);
 
@@ -550,13 +700,13 @@ export class RaceEngine {
       switch (ev.type) {
         case 'mini-turbo':
         case 'turbo':
-          if (isPlayer) this.chase.addShake(0.25);
+          this.camaraDe(ev.racerId)?.addShake(0.25);
           break;
         case 'aterrizaje':
-          if (isPlayer) this.chase.addShake(0.4);
+          this.camaraDe(ev.racerId)?.addShake(0.4);
           break;
         case 'golpe':
-          if (isPlayer) this.chase.addShake(0.85);
+          this.camaraDe(ev.racerId)?.addShake(0.85);
           this.reventar(ev.racerId, '#ffffff');
           break;
         case 'escudo-roto':
@@ -567,12 +717,12 @@ export class RaceEngine {
           break;
         case 'menta-recogida':
           this.reventar(ev.racerId, '#8cf2b2');
-          if (isPlayer) this.chase.addShake(0.12);
+          this.camaraDe(ev.racerId)?.addShake(0.12);
           break;
         case 'obstaculo-golpe':
           this.reventar(ev.racerId, '#ffd078');
           this.playObstacleSound();
-          if (isPlayer) this.chase.addShake(0.32);
+          this.camaraDe(ev.racerId)?.addShake(0.32);
           break;
         case 'meta':
           if (isPlayer) {
@@ -619,7 +769,7 @@ export class RaceEngine {
       if (!racer) continue;
       this.reventar(racer.id, '#ffd078');
       this.playObstacleSound();
-      if (racer.id === this.playerId) this.chase.addShake(0.32);
+      this.camaraDe(racer.id)?.addShake(0.32);
     }
     if (this.heardObstacleHits.size > 256) this.heardObstacleHits.clear();
   }
@@ -754,6 +904,19 @@ export class RaceEngine {
       standings,
       blips,
       fps: this.fps,
+      locales:
+        this.playerIds.length < 2
+          ? []
+          : this.playerIds.map((id, i) => {
+              const c = this.corredorDe(id);
+              return {
+                id,
+                name: this.options.localPlayers?.[i]?.name ?? id,
+                position: c?.position ?? 0,
+                lap: c?.lap ?? 1,
+                speedKmh: Math.abs(c?.state.speed ?? 0) * 3.6,
+              };
+            }),
     };
 
     for (const cb of this.hudListeners) cb(snapshot);

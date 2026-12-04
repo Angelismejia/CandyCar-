@@ -14,6 +14,7 @@ import { Personajes } from './Personajes.js';
 import { SubmenuJugar, SubmenuMultijugador } from './Submenus.js';
 import { SetupScreen } from './SetupScreen.js';
 import { RaceScreen } from './RaceScreen.js';
+import type { JugadorLocal } from '../engine/RaceEngine.js';
 import { ConnectPhone } from './ConnectPhone.js';
 import { Online } from './Online.js';
 import { Introduccion } from './Introduccion.js';
@@ -49,7 +50,9 @@ type Screen =
   | 'ajustes'
   | 'telefono'
   | 'online'
-  | 'carrera-online';
+  | 'carrera-online'
+  | 'fiesta'
+  | 'carrera-fiesta';
 
 /**
  * A donde lleva el boton de atras del telefono desde cada pantalla.
@@ -76,6 +79,8 @@ const PANTALLA_ANTERIOR: Partial<Record<Screen, Screen>> = {
   telefono: 'multijugador',
   online: 'multijugador',
   'carrera-online': 'online',
+  fiesta: 'multijugador',
+  // `carrera-fiesta` no esta: en mitad de una carrera, atras no la tira.
 };
 
 export function App(): JSX.Element {
@@ -86,6 +91,8 @@ export function App(): JSX.Element {
   /** Carrera online en curso, creada cuando el servidor da la salida. */
   const [online, setOnline] = useState<CarreraOnline | null>(null);
   const [campeonato, setCampeonato] = useState<CampeonatoState | null>(null);
+  /** Modo fiesta: quien se ha sentado a jugar en esta pantalla. */
+  const [fiesta, setFiesta] = useState<JugadorLocal[] | null>(null);
   const [mostrarIntroduccion, setMostrarIntroduccion] = useState(() => {
     try { return localStorage.getItem('candycar.introduccion.v1') !== 'vista'; }
     catch { return true; }
@@ -261,6 +268,7 @@ export function App(): JSX.Element {
           onBack={backToMenu}
           onConectarTelefono={() => setScreen('telefono')}
           onOnline={() => setScreen('online')}
+          onFiesta={() => setScreen('fiesta')}
         />
       );
 
@@ -396,6 +404,68 @@ export function App(): JSX.Element {
           startLabel="EMPEZAR CAMPEONATO"
         />
       );
+
+    /*
+      Modo fiesta: la sala de espera.
+
+      Reutiliza la pantalla de emparejar, que ya sabe abrir sesion, pintar el
+      QR y listar los mandos que llegan. La diferencia es que aqui se piden
+      cuatro huecos en vez de uno, y que al final hay un boton para arrancar.
+    */
+    case 'fiesta':
+      return (
+        <ConnectPhone
+          onBack={() => setScreen('multijugador')}
+          titulo="Modo fiesta"
+          subtitulo="Varios móviles en esta misma pantalla"
+          minimo={2}
+          slots={[1, 2, 3, 4].map((n) => ({ slotId: `jugador-${n}`, label: `Jugador ${n}` }))}
+          onEmpezar={(huecos) => {
+            // Cada uno corre con un piloto distinto, para distinguirse en
+            // pantalla; el primero se queda con el que tengas elegido.
+            const pilotos: CharacterId[] = ['candy', 'mandy', 'andy', 'caily'];
+            setFiesta(
+              huecos.map((h, i) => ({
+                id: h.slotId,
+                name: h.nombre,
+                characterId: i === 0 ? (settings.character as CharacterId) : pilotos[i % pilotos.length]!,
+                kartColor: i % 4,
+              })),
+            );
+            setRaceKey((k) => k + 1);
+            setScreen('carrera-fiesta');
+          }}
+        />
+      );
+
+    case 'carrera-fiesta': {
+      if (!fiesta || fiesta.length < 2) {
+        setScreen('fiesta');
+        return <div className="pantalla" />;
+      }
+      return (
+        <RaceScreen
+          key={raceKey}
+          youtubeMusic={settings.youtubeMusic}
+          options={{
+            trackId: settings.trackId,
+            quality: settings.quality,
+            sfxVolume: settings.sfxVolume,
+            laps: settings.laps,
+            playerName: fiesta[0]!.name,
+            playerCharacter: fiesta[0]!.characterId,
+            playerKartColor: fiesta[0]!.kartColor,
+            localPlayers: fiesta,
+            // Los huecos que queden hasta ocho los llenan bots, como en una
+            // carrera normal: cuatro karts en una pista de ocho se ve vacia.
+            botCount: Math.max(0, Math.min(settings.bots, 8 - fiesta.length)),
+            difficulty: settings.difficulty,
+          }}
+          onExit={() => setScreen('fiesta')}
+          onRestart={() => setRaceKey((k) => k + 1)}
+        />
+      );
+    }
 
     case 'carrera':
     case 'libre':

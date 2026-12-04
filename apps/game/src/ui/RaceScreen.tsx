@@ -110,8 +110,11 @@ export function RaceScreen({
     // El enlace con el servidor vive fuera de React y sobrevive entre
     // pantallas, así que aquí solo nos suscribimos mientras dura la carrera.
     const personaje = getCharacter(options.playerCharacter);
+    // Cada movil manda con su hueco (`jugador-1`, `jugador-2`…) y el motor
+    // se lo da a su corredor. Antes se descartaba todo lo que no fuera del
+    // jugador 1, que es lo que impedia el modo fiesta.
     const offEntradaTelefono = phoneLink.onInput((slotId, input) => {
-      if (slotId === engine.playerId) engine.setExternalInput(input);
+      engine.setExternalInput(input, slotId);
     });
     const offEstadoTelefono = phoneLink.subscribe((estado) => {
       const hayMando = estado.mandos.has(engine.playerId);
@@ -299,11 +302,14 @@ export function RaceScreen({
    */
   const conDedo = dispositivoTactil && !mandoTelefono;
 
+  /** Cuantas vistas hay en pantalla, para dibujar la linea que las separa. */
+  const vistasFiesta = snapshot?.locales.length ?? 0;
+
   return (
     <div
       className={`carrera${youtubeMusic ? ' con-musica-youtube' : ''}${
         conDedo ? ' carrera--tactil' : ''
-      }`}
+      }${vistasFiesta >= 2 ? ` carrera--fiesta-${vistasFiesta}` : ''}`}
     >
       <canvas ref={canvasRef} className="lienzo" />
 
@@ -372,7 +378,11 @@ export function RaceScreen({
         </button>
       )}
 
-      {mandoTelefono && !finish && (
+      {/*
+        En modo fiesta no se pone: con varios jugando, cada marcador ya lleva
+        su nombre y este aviso solo nombraba a uno, en medio de la pantalla.
+      */}
+      {mandoTelefono && !finish && vistasFiesta < 2 && (
         <div className="indicador-mando">📱 {mandoTelefono} al volante</div>
       )}
 

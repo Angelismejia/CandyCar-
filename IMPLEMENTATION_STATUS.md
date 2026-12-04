@@ -15,7 +15,7 @@ verdad. Sin adornos.
 | 2 | El móvil como volante inalámbrico | ✅ Completado |
 | 3 | Multijugador online con servidor autoritativo | ✅ Completado |
 | 4 | Objetos, campeonato, contrarreloj, entrenamiento ✅ · habilidades y garage ❌ | 🟡 Parcial |
-| 5 | Pantalla partida, audio, optimización gráfica | ⬜ Pendiente |
+| 5 | Pantalla partida y modo fiesta ✅ · audio empezado · calidad gráfica ❌ | 🟡 Parcial |
 
 Arranque rápido: `npm install && npm run dev:game` → http://localhost:5273/
 Con el móvil: `npm run movil` → https://localhost:8787/
@@ -136,7 +136,7 @@ para la muesca del iPhone.
 | Hito | Qué falta |
 | --- | --- |
 | **4** | Habilidades especiales de los personajes, garage y tienda. Campeonato, contrarreloj y entrenamiento ya están hechos |
-| **5** | Pantalla partida y modo fiesta, presets de calidad gráfica. El audio ya no: hay música de fondo y golpes sintetizados con `AudioContext` |
+| **5** | Presets de calidad gráfica y más efectos de sonido. La pantalla partida y el modo fiesta ya están: hasta 4 móviles en un monitor |
 
 Detalles menores:
 - La calidad gráfica se guarda pero todavía no cambia el render.

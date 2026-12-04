@@ -2617,6 +2617,134 @@ input[type='checkbox'] {
   line-height: 1.4;
 }
 
+/* ---------------------------------------------------------------------------
+   Modo fiesta: la pantalla partida
+
+   El HUD normal es de una sola persona. En cuanto hay dos vistas, sus cajas
+   caen dentro del trozo de otro jugador y le cuentan datos que no son suyos:
+   el minimapa y el velocimetro aparecian abajo, o sea en la vista del
+   segundo, marcando la velocidad del primero.
+
+   Asi que se ocultan todas y cada vista pinta su propia esquina. La cuenta
+   atras y los avisos de sentido contrario se quedan: valen para todos.
+--------------------------------------------------------------------------- */
+.hud--fiesta .hud-caja {
+  display: none;
+}
+
+.fiesta-marcadores {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fiesta-marcador {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.7rem 0.3rem 0.4rem;
+  border: 2px solid var(--crema-borde);
+  border-radius: 14px;
+  background: rgba(255, 250, 243, 0.92);
+  color: var(--chocolate);
+  box-shadow: 0 4px 14px rgba(81, 40, 23, 0.25);
+}
+
+.fiesta-marcador-pos {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 0.25rem;
+  border-radius: 10px;
+  background: var(--fresa);
+  color: #fffaf3;
+  font: 900 1.05rem/1 var(--display);
+}
+
+.fiesta-marcador-datos {
+  display: grid;
+  gap: 0.05rem;
+  line-height: 1.1;
+}
+
+.fiesta-marcador-datos strong {
+  font-size: 0.86rem;
+}
+
+.fiesta-marcador-datos small {
+  color: var(--texto-suave);
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+/* Dos jugadores: pantalla partida en horizontal, uno encima del otro.
+   Cada marcador va arriba del todo de SU mitad. */
+.fiesta-marcadores--2 .fiesta-marcador:nth-child(1) {
+  top: 0.6rem;
+  left: 0.6rem;
+}
+
+.fiesta-marcadores--2 .fiesta-marcador:nth-child(2) {
+  top: calc(50% + 0.6rem);
+  left: 0.6rem;
+}
+
+/* Tres y cuatro: cuadrantes, en el mismo orden que las vistas del motor. */
+.fiesta-marcadores--3 .fiesta-marcador:nth-child(1),
+.fiesta-marcadores--4 .fiesta-marcador:nth-child(1) {
+  top: 0.6rem;
+  left: 0.6rem;
+}
+
+.fiesta-marcadores--3 .fiesta-marcador:nth-child(2),
+.fiesta-marcadores--4 .fiesta-marcador:nth-child(2) {
+  top: 0.6rem;
+  left: calc(50% + 0.6rem);
+}
+
+.fiesta-marcadores--3 .fiesta-marcador:nth-child(3),
+.fiesta-marcadores--4 .fiesta-marcador:nth-child(3) {
+  top: calc(50% + 0.6rem);
+  left: 0.6rem;
+}
+
+.fiesta-marcadores--4 .fiesta-marcador:nth-child(4) {
+  top: calc(50% + 0.6rem);
+  left: calc(50% + 0.6rem);
+}
+
+/* La línea que separa las vistas, para que no parezca un fallo de dibujo. */
+.carrera--fiesta-2::after,
+.carrera--fiesta-3::after,
+.carrera--fiesta-4::after {
+  content: '';
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+  background: rgba(40, 22, 17, 0.55);
+  pointer-events: none;
+}
+
+.carrera--fiesta-3::before,
+.carrera--fiesta-4::before {
+  content: '';
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 3px;
+  margin-left: -1.5px;
+  background: rgba(40, 22, 17, 0.55);
+  pointer-events: none;
+}
+
 /* --- Foto de perfil --- */
 
 .tarjeta-perfil {

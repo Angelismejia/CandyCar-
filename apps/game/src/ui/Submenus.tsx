@@ -154,10 +154,12 @@ export function SubmenuMultijugador({
   onBack,
   onConectarTelefono,
   onOnline,
+  onFiesta,
 }: {
   onBack: () => void;
   onConectarTelefono: () => void;
   onOnline: () => void;
+  onFiesta: () => void;
 }): JSX.Element {
   return (
     <Envoltorio>
@@ -186,9 +188,9 @@ export function SubmenuMultijugador({
             {
               id: 'fiesta',
               titulo: 'Modo fiesta',
-              desc: 'Varios móviles en una misma pantalla',
+              desc: 'Hasta 4 móviles en esta misma pantalla, a pantalla partida',
               icono: <IconoRegalo />,
-              pronto: 'Hito 5',
+              onClick: onFiesta,
             },
           ]}
         />

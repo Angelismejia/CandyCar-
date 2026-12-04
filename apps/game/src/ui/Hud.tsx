@@ -86,6 +86,14 @@ interface HudProps {
 
 export function Hud({ snapshot, minimapPath, showFps }: HudProps): JSX.Element {
   const s = snapshot;
+  /*
+    En modo fiesta la pantalla esta partida y estas cajas son de una sola
+    persona: el minimapa y el velocimetro caerian dentro de la vista de otro
+    jugador, contandole datos que no son suyos. Se ocultan por CSS y cada
+    vista pinta su propio marcador. Lo que si se queda es la cuenta atras y
+    los avisos, que valen para todos.
+  */
+  const fiesta = s.locales.length >= 2;
   const countdownLabel =
     s.phase === 'cuenta-atras'
       ? s.countdown > 0.9
@@ -94,7 +102,22 @@ export function Hud({ snapshot, minimapPath, showFps }: HudProps): JSX.Element {
       : null;
 
   return (
-    <div className="hud">
+    <div className={`hud${fiesta ? ' hud--fiesta' : ''}`}>
+      {fiesta && (
+        <div className={`fiesta-marcadores fiesta-marcadores--${s.locales.length}`}>
+          {s.locales.map((j) => (
+            <div className="fiesta-marcador" key={j.id}>
+              <span className="fiesta-marcador-pos">{j.position}</span>
+              <span className="fiesta-marcador-datos">
+                <strong>{j.name}</strong>
+                <small>
+                  Vuelta {j.lap}/{s.totalLaps} · {Math.round(j.speedKmh)} km/h
+                </small>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
       {/* Posicion */}
       <div className="hud-caja hud-posicion">
         <span className="hud-posicion-num">{s.position}</span>

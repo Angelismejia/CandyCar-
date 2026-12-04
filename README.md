@@ -89,7 +89,8 @@ Cómo se juega**.
 | ✈️ **Planeador** | Rampas que te lanzan y planeas hasta caer |
 | 🎁 **7 objetos** | Repartidos según tu posición: quien va último recibe ataque, quien va primero defensa |
 | 🤖 **Rivales con IA** | Siguen la trazada, derrapan y usan objetos |
-| 🌐 **Multijugador** | Salas con código de 5 letras, servidor con autoridad |
+| 🌐 **Multijugador** | Salas con código de 5 letras, hasta 8 corredores, servidor con autoridad |
+| 🛋️ **Modo fiesta** | Hasta 4 móviles en una misma pantalla, a pantalla partida |
 | 📱 **Jugar en el móvil** | Controles táctiles en pantalla o teléfono como volante inalámbrico |
 | 👥 **Perfil y amigos** | Cuenta opcional, amigos, seguidores y solicitudes en tiempo real |
 | 📥 **Instalable** | Se añade a la pantalla de inicio y se abre como una app, sin barra del navegador |
@@ -234,8 +235,10 @@ los objetos—, además de las cuentas, los amigos y los seguidores, que no
 estaban en el plan. Falta lo que queda de ese hito: las **habilidades
 especiales de cada piloto** (hoy son solo texto en su ficha, no hacen nada) y
 el **garaje y la tienda**, que es lo único para lo que servirían las monedas
-que ya se acumulan. El hito 5 entero sigue pendiente: pantalla partida, audio
-y presets de calidad gráfica.
+que ya se acumulan. Del hito 5 ya está la **pantalla partida y el modo fiesta** —hasta cuatro
+móviles en un mismo monitor, cada uno con su vista— y el audio está empezado
+(música de fondo y golpes sintetizados). Quedan más efectos de sonido y los
+presets de calidad gráfica.
 
 El detalle, en [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 

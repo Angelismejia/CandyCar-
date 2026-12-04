@@ -300,10 +300,11 @@ io.on('connection', (socket) => {
   // Lado telefono: unirse y mandar el volante
   // ---------------------------------------------------------------------
   socket.on(MANDO.unirse, (payload: unknown, ack?: (r: unknown) => void) => {
-    const { code, name, source } = (payload ?? {}) as {
+    const { code, name, source, personaje } = (payload ?? {}) as {
       code?: string;
       name?: string;
       source?: string;
+      personaje?: string;
     };
 
     const resultado = registry.join(
@@ -311,6 +312,7 @@ io.on('connection', (socket) => {
       String(code ?? ''),
       String(name ?? ''),
       source === 'sensor' || source === 'tactil' || source === 'deslizador' ? source : 'tactil',
+      String(personaje ?? '').slice(0, 24),
     );
 
     if (!resultado.ok || !resultado.session || !resultado.connection) {
@@ -331,6 +333,7 @@ io.on('connection', (socket) => {
       slotId: connection.slotId,
       name: connection.name,
       source: connection.source,
+      personaje: connection.personaje,
     });
 
     console.log(`[emparejamiento] mando "${connection.name}" -> hueco ${connection.slotId}`);

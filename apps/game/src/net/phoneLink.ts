@@ -24,7 +24,7 @@ export interface EstadoEnlace {
   info: PairingSessionInfo | null;
   slots: ControllerSlot[];
   /** slotId -> nombre del jugador que lo controla. */
-  mandos: Map<string, { nombre: string; fuente: string }>;
+  mandos: Map<string, { nombre: string; fuente: string; personaje?: string | null }>;
   aviso: string | null;
   origen: string | null;
   error: string | null;
@@ -152,10 +152,21 @@ class PhoneLink {
 
     socket.on(
       SERVIDOR.mandoConectado,
-      (p: { slotId: string; name: string; source: string; pausa?: boolean }) => {
+      (p: {
+        slotId: string;
+        name: string;
+        source: string;
+        personaje?: string;
+        pausa?: boolean;
+      }) => {
         if (p.pausa) return; // el aviso de pausa se trata aparte
         const mandos = new Map(this.estado.mandos);
-        mandos.set(p.slotId, { nombre: p.name, fuente: p.source });
+        mandos.set(p.slotId, {
+          nombre: p.name,
+          fuente: p.source,
+          // Lo elige cada uno en su movil; sin eleccion, lo decide el juego.
+          personaje: p.personaje || null,
+        });
         this.actualizar({ mandos });
       },
     );

@@ -24,7 +24,7 @@ export interface ConnectPhoneProps {
    * a ser la sala de espera de una carrera en una misma pantalla. Recibe los
    * huecos que han cogido un movil, en orden.
    */
-  onEmpezar?: (huecos: { slotId: string; nombre: string }[]) => void;
+  onEmpezar?: (huecos: { slotId: string; nombre: string; personaje: string | null }[]) => void;
   /** Cuantos mandos hacen falta para poder empezar. */
   minimo?: number;
 }
@@ -275,9 +275,14 @@ export function ConnectPhone({
                   slots
                     .map((hueco) => {
                       const m = estado.mandos.get(hueco.slotId);
-                      return m ? { slotId: hueco.slotId, nombre: m.nombre } : null;
+                      return m
+                        ? { slotId: hueco.slotId, nombre: m.nombre, personaje: m.personaje ?? null }
+                        : null;
                     })
-                    .filter((x): x is { slotId: string; nombre: string } => x !== null),
+                    .filter(
+                      (x): x is { slotId: string; nombre: string; personaje: string | null } =>
+                        x !== null,
+                    ),
                 )
               }
             >

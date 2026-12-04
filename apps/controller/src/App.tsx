@@ -14,7 +14,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { DEFAULT_STEERING_SETTINGS } from '@candy-car/shared';
+import { CHARACTERS, DEFAULT_STEERING_SETTINGS } from '@candy-car/shared';
 import { useController, type Botones, type EstadoSensores } from './useController.js';
 
 export function App(): JSX.Element {
@@ -149,6 +149,23 @@ function PantallaEmparejar({ c }: { c: Ctrl }): JSX.Element {
       return '';
     }
   });
+  /*
+    Piloto elegido desde el movil.
+
+    Hace falta para el modo fiesta: si cuatro personas se sientan delante de
+    la misma pantalla, el juego no puede adivinar con quien quiere correr
+    cada una, y repartirlos por orden de llegada deja a casi todos con un
+    piloto que no han pedido.
+
+    Se recuerda, como el nombre: en la siguiente partida ya esta puesto.
+  */
+  const [personaje, setPersonaje] = useState(() => {
+    try {
+      return localStorage.getItem('candycar.mando.personaje') ?? CHARACTERS[0]!.id;
+    } catch {
+      return CHARACTERS[0]!.id;
+    }
+  });
 
   const info = TEXTOS_SENSOR[c.sensores];
   // Se puede reintentar siempre que el fallo pueda deberse a un ajuste del
@@ -172,10 +189,11 @@ function PantallaEmparejar({ c }: { c: Ctrl }): JSX.Element {
     }
     try {
       localStorage.setItem('candycar.mando.nombre', nombre);
+      localStorage.setItem('candycar.mando.personaje', personaje);
     } catch {
       /* ignorado */
     }
-    c.conectar(limpio, nombre || 'Jugador');
+    c.conectar(limpio, nombre || 'Jugador', personaje);
   };
 
   return (
@@ -209,6 +227,25 @@ function PantallaEmparejar({ c }: { c: Ctrl }): JSX.Element {
             onChange={(e) => setNombre(e.target.value)}
           />
         </label>
+
+        <div className="campo">
+          <span>Tu piloto</span>
+          <div className="pilotos">
+            {CHARACTERS.map((piloto) => (
+              <button
+                key={piloto.id}
+                type="button"
+                className={`piloto${piloto.id === personaje ? ' piloto-activo' : ''}`}
+                style={{ ['--color-piloto' as string]: piloto.kartColors[0] }}
+                onClick={() => setPersonaje(piloto.id)}
+                aria-pressed={piloto.id === personaje}
+              >
+                <span className="piloto-punto" aria-hidden="true" />
+                {piloto.name}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className={`estado-sensor ${c.sensores}`}>
           <strong>{info.titulo}</strong>

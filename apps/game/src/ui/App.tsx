@@ -421,14 +421,21 @@ export function App(): JSX.Element {
           minimo={2}
           slots={[1, 2, 3, 4].map((n) => ({ slotId: `jugador-${n}`, label: `Jugador ${n}` }))}
           onEmpezar={(huecos) => {
-            // Cada uno corre con un piloto distinto, para distinguirse en
-            // pantalla; el primero se queda con el que tengas elegido.
-            const pilotos: CharacterId[] = ['candy', 'mandy', 'andy', 'caily'];
+            /*
+              Cada uno corre con el piloto que eligio en SU movil. Antes se
+              repartian por orden de llegada, asi que casi nadie acababa con
+              el que queria.
+
+              Si alguien se conecto con un mando viejo que no manda piloto,
+              se le da uno de reserva distinto al de los demas, para que no
+              salgan dos karts iguales y no se sepa cual es el tuyo.
+            */
+            const reserva: CharacterId[] = ['candy', 'mandy', 'andy', 'caily'];
             setFiesta(
               huecos.map((h, i) => ({
                 id: h.slotId,
                 name: h.nombre,
-                characterId: i === 0 ? (settings.character as CharacterId) : pilotos[i % pilotos.length]!,
+                characterId: (h.personaje ?? reserva[i % reserva.length]!) as CharacterId,
                 kartColor: i % 4,
               })),
             );

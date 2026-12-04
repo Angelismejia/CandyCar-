@@ -195,7 +195,7 @@ export function useController() {
   }, [sensores]);
 
   // --- Conexion -----------------------------------------------------------
-  const conectar = useCallback((codigo: string, nombre: string) => {
+  const conectar = useCallback((codigo: string, nombre: string, personaje: string) => {
     setError(null);
     setMensaje('Conectando...');
 
@@ -221,7 +221,7 @@ export function useController() {
       }
       socket.emit(
         MANDO.unirse,
-        { code: token ?? codigo, name: nombre, source: fuente },
+        { code: token ?? codigo, name: nombre, source: fuente, personaje },
         (respuesta: { ok: boolean; error?: string; token?: string }) => {
           if (!respuesta?.ok) {
             // Si fallo con el token guardado, probamos con el codigo escrito.
@@ -233,7 +233,7 @@ export function useController() {
               }
               socket.emit(
                 MANDO.unirse,
-                { code: codigo, name: nombre, source: fuente },
+                { code: codigo, name: nombre, source: fuente, personaje },
                 (segunda: { ok: boolean; error?: string; token?: string }) => {
                   if (segunda?.ok) {
                     guardarToken(segunda.token);

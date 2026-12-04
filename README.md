@@ -90,7 +90,7 @@ Cómo se juega**.
 | 🎁 **7 objetos** | Repartidos según tu posición: quien va último recibe ataque, quien va primero defensa |
 | 🤖 **Rivales con IA** | Siguen la trazada, derrapan y usan objetos |
 | 🌐 **Multijugador** | Salas con código de 5 letras, hasta 8 corredores, servidor con autoridad |
-| 🛋️ **Modo fiesta** | Hasta 4 móviles en una misma pantalla, a pantalla partida |
+| 🛋️ **Modo fiesta** | Hasta 4 móviles en una misma pantalla, a pantalla partida. Cada uno escanea el QR, pone su nombre y elige su piloto |
 | 📱 **Jugar en el móvil** | Controles táctiles en pantalla o teléfono como volante inalámbrico |
 | 👥 **Perfil y amigos** | Cuenta opcional, amigos, seguidores, solicitudes y **chat**, todo en tiempo real |
 | 📥 **Instalable** | Se añade a la pantalla de inicio y se abre como una app, sin barra del navegador |

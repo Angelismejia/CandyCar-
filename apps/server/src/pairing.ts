@@ -29,6 +29,8 @@ export interface ControllerConnection {
   slotId: string;
   name: string;
   source: ControllerSource;
+  /** Piloto elegido en el movil, o cadena vacia si no eligio. */
+  personaje: string;
   token: string;
   /** Ultimo numero de secuencia aceptado: descarta paquetes desordenados. */
   lastSeq: number;
@@ -119,6 +121,8 @@ export class PairingRegistry {
     codeOrToken: string,
     name: string,
     source: ControllerSource,
+    /** Piloto que ha elegido en el movil. Vacio = lo decide el juego. */
+    personaje = '',
   ): JoinOutcome {
     this.purge();
 
@@ -180,6 +184,7 @@ export class PairingRegistry {
       slotId: slot.slotId,
       name: sanearNombre(name),
       source,
+      personaje,
       token,
       lastSeq: 0,
       lastInputAt: Date.now(),

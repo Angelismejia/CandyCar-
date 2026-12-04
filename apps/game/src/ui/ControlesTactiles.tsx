@@ -118,7 +118,25 @@ export function ControlesTactiles({ onCambio }: Props): JSX.Element {
   }, [publicar]);
 
   return (
-    <div className="tactil" aria-label="Controles del juego">
+    <>
+      {/*
+        Volver a la pista va aqui arriba, al lado del boton de pausa, y no
+        abajo con los de conducir.
+
+        Lo que hace es teletransportarte: en el teclado es la tecla R, que no
+        se pulsa sin querer. Abajo estaba pegado al de objeto, justo encima de
+        donde el pulgar derecho se pasa la carrera entre DERRAPE y GAS, y
+        rozarlo te sacaba de la pista a mitad de curva. Arriba hay que ir a
+        buscarlo a proposito, que es como debe ser una accion que no tiene
+        vuelta atras.
+      */}
+      <button {...boton('rescate')} className="tactil-rescate" aria-label="Volver a la pista">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5V2L8 6l4 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z" />
+        </svg>
+      </button>
+
+      <div className="tactil" aria-label="Controles del juego">
       <div className="tactil-izq">
         <div
           ref={franja}
@@ -152,23 +170,24 @@ export function ControlesTactiles({ onCambio }: Props): JSX.Element {
           />
           <span className="tactil-volante-texto">VOLANTE</span>
         </div>
-        <button {...boton('frenar')} aria-label="Frenar">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 12h14" />
-          </svg>
-        </button>
       </div>
 
       <div className="tactil-der">
+        {/*
+          El freno pasa a este lado. Estaba pegado al volante, y como el
+          volante se lleva con el pulgar izquierdo, frenar en una curva
+          obligaba a soltar la direccion justo cuando hace mas falta. Aqui se
+          frena con el pulgar derecho sin dejar de girar.
+        */}
         <div className="tactil-fila-menor">
           <button {...boton('objeto')} aria-label="Usar objeto">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 3l2.4 5.6L20 10l-4 3.9.9 5.6L12 17l-4.9 2.5.9-5.6L4 10l5.6-1.4z" />
             </svg>
           </button>
-          <button {...boton('rescate')} aria-label="Volver a la pista">
+          <button {...boton('frenar')} aria-label="Frenar">
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 5V2L8 6l4 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z" />
+              <path d="M5 12h14" />
             </svg>
           </button>
         </div>
@@ -192,6 +211,7 @@ export function ControlesTactiles({ onCambio }: Props): JSX.Element {
           GAS
         </button>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

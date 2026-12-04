@@ -65,6 +65,25 @@ body {
   font-weight: 600;
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
+
+  /* Nada de seleccionar texto en todo el juego.
+     Se puso primero solo en la pantalla de carrera y no bastaba: al mantener
+     el dedo en GAS seguian saliendo las letras marcadas y el menu de copiar
+     encima de la curva. El mando del telefono lo pone aqui, en `body`, desde
+     el principio, y ahi nunca ha pasado. Esto hace lo mismo.
+     Un juego no tiene texto que nadie quiera copiar; los campos de escribir
+     se excluyen justo debajo. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Lo unico que si se selecciona: donde se escribe. Sin esto no se puede
+   corregir el nombre de usuario ni la bio a media palabra. */
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 button {
@@ -1573,13 +1592,33 @@ button {
    tocar un numero.
 --------------------------------------------------------------------------- */
 .hud {
+  /* Hueco a lo ANCHO que dejan las cajas de arriba a la derecha. */
   --paso-pausa: 62px;
+  /* Hueco a lo ALTO, para bajar una caja por debajo de esa esquina. Es otra
+     medida aunque coincida: la de ancho crece cuando aparece el boton de
+     volver a la pista, y la de alto no, porque ese boton va en la misma
+     fila. Con una sola variable, bajar los tiempos en vertical los mandaba
+     al doble de distancia. */
+  --alto-pausa: 62px;
 }
 
 /* El boton se encoge a 44 px en pantallas muy estrechas; el hueco tambien. */
 @media (max-width: 380px) {
   .hud {
     --paso-pausa: 54px;
+    --alto-pausa: 54px;
+  }
+}
+
+/* Con los controles en pantalla, arriba a la derecha hay dos botones y no
+   uno: el de pausa y el de volver a la pista. */
+.carrera--tactil .hud {
+  --paso-pausa: 124px;
+}
+
+@media (max-width: 380px) {
+  .carrera--tactil .hud {
+    --paso-pausa: 112px;
   }
 }
 
@@ -2256,7 +2295,7 @@ input[type='checkbox'] {
 --------------------------------------------------------------------------- */
 @media (orientation: portrait) and (max-width: 780px) {
   .hud-tiempos {
-    top: calc(1rem + var(--paso-pausa));
+    top: calc(1rem + var(--alto-pausa));
     right: 1rem;
   }
 
@@ -2264,7 +2303,7 @@ input[type='checkbox'] {
      metia encima de «Vuelta» —53 px de la caja tapados— porque la posicion,
      la vuelta y el objeto no caben juntos en 390 px. */
   .hud .hud-objeto {
-    top: calc(1rem + var(--paso-pausa));
+    top: calc(1rem + var(--alto-pausa));
     right: auto;
     left: 1rem;
   }
@@ -3801,11 +3840,64 @@ input[type='checkbox'] {
 }
 
 .carrera--tactil .hud-minimapa {
-  bottom: calc(1.1rem + var(--alto-controles));
+  /* Los 18 px de mas son a peticion: quedaba despejado pero demasiado pegado
+     a los controles. */
+  bottom: calc(1.1rem + var(--alto-controles) + 18px);
 }
 
 .carrera--tactil .hud-velocimetro {
   bottom: calc(1.1rem + var(--alto-controles));
+}
+
+/* ---------------------------------------------------------------------------
+   Volver a la pista
+
+   Va arriba, a la izquierda del boton de pausa, y no con los de conducir.
+   Es la unica accion de la carrera que no se puede deshacer, asi que se pone
+   donde hay que ir a buscarla: al lado de la otra que tampoco se pulsa sin
+   querer. Las medidas salen de las del boton de pausa (52 px, o 44 en
+   pantallas estrechas) mas un dedo de aire.
+--------------------------------------------------------------------------- */
+.tactil-rescate {
+  position: absolute;
+  z-index: 25;
+  top: max(12px, env(safe-area-inset-top));
+  right: calc(max(12px, env(safe-area-inset-right)) + 60px);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  background: rgba(60, 32, 24, 0.52);
+  color: #fff;
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tactil-rescate svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tactil-rescate.pulsado {
+  background: rgba(232, 62, 117, 0.88);
+}
+
+@media (max-width: 380px) {
+  .tactil-rescate {
+    right: calc(max(12px, env(safe-area-inset-right)) + 52px);
+    width: 40px;
+    height: 40px;
+  }
 }
 
 /* Controles para conducir en la misma pantalla del teléfono. */
@@ -3836,7 +3928,9 @@ input[type='checkbox'] {
 
 .tactil-volante {
   position: relative;
-  width: clamp(118px, 33vw, 190px);
+  /* Mas ancho que antes (eran 118-190 px). Al quitarle el freno de al lado
+     sobra sitio, y cuanta mas franja hay, mas fino se dosifica el giro. */
+  width: clamp(150px, 42vw, 260px);
   height: 76px;
   overflow: hidden;
   border: 2px solid rgba(255,255,255,.68);
@@ -3877,6 +3971,11 @@ input[type='checkbox'] {
 
 .tactil-boton,
 .tactil-gas {
+  /* Repetido aqui aunque `body` ya lo diga: estos son los que se mantienen
+     pulsados medio minuto seguido, y es donde se notaba. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   display: grid;
   place-items: center;
   min-width: 54px; min-height: 54px;

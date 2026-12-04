@@ -50,6 +50,12 @@ import {
   salir as salirFirebase,
   type PerfilNube,
 } from './cuenta.js';
+import {
+  dejarDeSeguir,
+  listaSeguidores,
+  listaSiguiendo,
+  seguir,
+} from './social.js';
 
 type Listener = (session: Sesion | null, connected: boolean) => void;
 export interface SocialSnapshot {
@@ -65,7 +71,21 @@ function presenciaDe(perfil: PerfilNube): Presencia {
   return Date.now() - ultima < VENTANA_PRESENCIA_MS ? 'conectado' : 'desconectado';
 }
 
-function perfilPublico(perfil: PerfilNube): PerfilPublico {
+/**
+ * Pasa el perfil guardado a la forma que usa la interfaz.
+ *
+ * `cifras` es opcional porque contar seguidores cuesta leer dos subcolecciones
+ * enteras. Se piden donde se van a ensenar —tu propio perfil y la ficha de
+ * alguien— y no en la busqueda, donde habria que contarlos para doce personas
+ * de las que no se ensena ningun numero.
+ *
+ * Sin `cifras` van a cero, que es lo que habia aqui fijo: los dos contadores
+ * se escribieron a cero y nadie los lleno nunca.
+ */
+function perfilPublico(
+  perfil: PerfilNube,
+  cifras?: { seguidores: number; siguiendo: number },
+): PerfilPublico {
   return {
     id: perfil.uid,
     usuario: perfil.usuario,
@@ -75,8 +95,8 @@ function perfilPublico(perfil: PerfilNube): PerfilPublico {
     bio: perfil.bio,
     creado: perfil.creado,
     stats: perfil.stats,
-    seguidores: 0,
-    siguiendo: 0,
+    seguidores: cifras?.seguidores ?? 0,
+    siguiendo: cifras?.siguiendo ?? 0,
     presencia: presenciaDe(perfil),
   };
 }
@@ -120,6 +140,10 @@ class CuentaSocial {
   private socialUnsubs: Array<() => void> = [];
   private socialUid: string | null = null;
   private latido: number | null = null;
+  /** A quien sigo. Se usa para saber que poner en el boton de seguir. */
+  private siguiendo = new Set<string>();
+  /** Mis dos contadores, al dia con los mismos oyentes que la lista. */
+  private cifras = { seguidores: 0, siguiendo: 0 };
 
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
@@ -213,6 +237,31 @@ class CuentaSocial {
     this.socialUnsubs.push(
       onSnapshot(solicitudesRef, () => void this.cargarComunidad(uid), () => undefined),
     );
+
+    // Seguir es lo mismo pero mas barato: el numero sale del tamano de la
+    // coleccion, asi que no hay que ir a buscar ningun perfil para pintarlo.
+    this.socialUnsubs.push(
+      onSnapshot(
+        collection(base, 'perfiles', uid, 'siguiendo'),
+        (instantanea) => {
+          this.siguiendo = new Set(instantanea.docs.map((documento) => documento.id));
+          this.cifras.siguiendo = instantanea.size;
+          this.refrescarCifras();
+        },
+        () => undefined,
+      ),
+    );
+    this.socialUnsubs.push(
+      onSnapshot(
+        collection(base, 'perfiles', uid, 'seguidores'),
+        (instantanea) => {
+          this.cifras.seguidores = instantanea.size;
+          this.refrescarCifras();
+        },
+        () => undefined,
+      ),
+    );
+
     void this.cargarComunidad(uid);
   }
 
@@ -221,7 +270,20 @@ class CuentaSocial {
     this.socialUnsubs = [];
     this.socialUid = null;
     this.socialSnapshot = { amigos: [], solicitudes: [] };
+    this.siguiendo = new Set();
+    this.cifras = { seguidores: 0, siguiendo: 0 };
     this.notifySocial();
+  }
+
+  /** Mete los contadores en la sesion que ya esta en memoria. */
+  private refrescarCifras(): void {
+    const actual = this.session;
+    if (!actual) return;
+    this.session = {
+      ...actual,
+      perfil: { ...actual.perfil, seguidores: this.cifras.seguidores, siguiendo: this.cifras.siguiendo },
+    };
+    this.notify();
   }
 
   private async cargarComunidad(uid: string): Promise<void> {
@@ -403,11 +465,68 @@ class CuentaSocial {
     const base = db();
     if (!base) return null;
     try {
-      const instantanea = await getDoc(doc(base, 'perfiles', id));
-      return instantanea.exists() ? perfilPublico(instantanea.data() as PerfilNube) : null;
+      const [instantanea, seguidoresSnap, siguiendoSnap] = await Promise.all([
+        getDoc(doc(base, 'perfiles', id)),
+        getDocs(collection(base, 'perfiles', id, 'seguidores')),
+        getDocs(collection(base, 'perfiles', id, 'siguiendo')),
+      ]);
+      if (!instantanea.exists()) return null;
+      return perfilPublico(instantanea.data() as PerfilNube, {
+        seguidores: seguidoresSnap.size,
+        siguiendo: siguiendoSnap.size,
+      });
     } catch {
       return null;
     }
+  }
+
+  /** ¿Sigo a esta persona? Lo sabe sin preguntar: lo trae el oyente. */
+  sigoA(id: string): boolean {
+    return this.siguiendo.has(id);
+  }
+
+  async seguirA(id: string): Promise<RespuestaCuenta> {
+    const user = auth()?.currentUser;
+    if (!user) return { ok: false, error: 'Entra en tu cuenta para seguir a alguien.' };
+    const resultado = await seguir(user.uid, id);
+    // No hace falta tocar `this.siguiendo`: el oyente de la coleccion se
+    // entera del cambio y refresca la lista y el contador.
+    return resultado.ok ? { ok: true } : { ok: false, error: resultado.error ?? 'No se pudo seguir.' };
+  }
+
+  async dejarDeSeguirA(id: string): Promise<RespuestaCuenta> {
+    const user = auth()?.currentUser;
+    if (!user) return { ok: false, error: 'Entra en tu cuenta.' };
+    const resultado = await dejarDeSeguir(user.uid, id);
+    return resultado.ok
+      ? { ok: true }
+      : { ok: false, error: resultado.error ?? 'No se pudo dejar de seguir.' };
+  }
+
+  /** Perfiles de una lista de ids, saltandose los que ya no existan. */
+  private async perfilesPorId(ids: string[]): Promise<PerfilPublico[]> {
+    const base = db();
+    if (!base || ids.length === 0) return [];
+    const documentos = await Promise.all(
+      ids.map((id) => getDoc(doc(base, 'perfiles', id)).catch(() => null)),
+    );
+    return documentos
+      .filter((documento): documento is NonNullable<typeof documento> => documento?.exists() === true)
+      .map((documento) => perfilPublico(documento.data() as PerfilNube));
+  }
+
+  /** Quien me sigue. */
+  async misSeguidores(): Promise<PerfilPublico[]> {
+    const user = auth()?.currentUser;
+    if (!user) return [];
+    return this.perfilesPorId(await listaSeguidores(user.uid));
+  }
+
+  /** A quien sigo. */
+  async misSeguidos(): Promise<PerfilPublico[]> {
+    const user = auth()?.currentUser;
+    if (!user) return [];
+    return this.perfilesPorId(await listaSiguiendo(user.uid));
   }
 
   async logout(): Promise<void> {
@@ -479,7 +598,7 @@ class CuentaSocial {
       else if (enviadas.has(id)) amistad = 'pendiente-enviada';
       resultado.push({
         ...perfilPublico(perfil),
-        relacion: { loSigo: false, meSigue: false, amistad },
+        relacion: { loSigo: this.siguiendo.has(id), meSigue: false, amistad },
       });
     }
     return resultado;

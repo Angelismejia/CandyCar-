@@ -79,21 +79,57 @@ function CampoContrasena({
 type PerfilTab = 'resumen' | 'records' | 'seguidores' | 'siguiendo' | 'amigos' | 'cuenta';
 
 /**
+ * Boton de seguir / dejar de seguir.
+ *
+ * No guarda si sigue o no: se lo dan hecho. El cliente de cuentas tiene un
+ * oyente sobre la coleccion `siguiendo`, asi que al pulsar cambia la sesion,
+ * la pantalla se vuelve a pintar y el boton llega ya con el valor nuevo. Asi
+ * no hay dos sitios recordando lo mismo y pudiendo discrepar.
+ */
+function BotonSeguir({ id, sigo }: { id: string; sigo: boolean }): JSX.Element {
+  const [ocupado, setOcupado] = useState(false);
+
+  const pulsar = async (): Promise<void> => {
+    setOcupado(true);
+    try {
+      if (sigo) await accountClient.dejarDeSeguirA(id);
+      else await accountClient.seguirA(id);
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      className={`chip${sigo ? ' chip-siguiendo' : ''}`}
+      onClick={() => void pulsar()}
+      disabled={ocupado}
+      aria-pressed={sigo}
+    >
+      {ocupado ? '…' : sigo ? 'Siguiendo' : 'Seguir'}
+    </button>
+  );
+}
+
+/**
  * Ficha de otro jugador.
  *
  * Desde la lista de amigos solo se veia el nombre y si estaba conectado. Esto
  * ensena lo demas que el perfil ya guardaba y no se estaba usando: el piloto
  * favorito, la bio, cuantas carreras lleva y desde cuando juega.
  *
- * No muestra seguidores ni seguidos a proposito: esos dos numeros no existen
- * todavia —la pantalla de perfil los pinta como «—»—, y poner un cero aqui
- * seria inventarselo.
+ * Los contadores de seguidores y seguidos se cuentan al abrir la ficha, no
+ * antes: son dos subcolecciones enteras por persona, y en la busqueda habria
+ * que contarlas para doce.
  */
 function FichaJugador({
   perfil,
+  sigo,
   onCerrar,
 }: {
   perfil: PerfilPublico;
+  sigo: boolean;
   onCerrar: () => void;
 }): JSX.Element {
   useEffect(() => {
@@ -155,6 +191,14 @@ function FichaJugador({
             </span>
           </div>
         </header>
+
+        <div className="ficha-jugador-seguir">
+          <BotonSeguir id={perfil.id} sigo={sigo} />
+          <span>
+            <strong>{perfil.seguidores}</strong> seguidores ·{' '}
+            <strong>{perfil.siguiendo}</strong> siguiendo
+          </span>
+        </div>
 
         {perfil.bio ? <p className="ficha-jugador-bio">{perfil.bio}</p> : null}
 
@@ -223,6 +267,9 @@ export function PerfilScreen({
   const [ficha, setFicha] = useState<PerfilPublico | null>(null);
   /** Id del jugador cuyo perfil se esta pidiendo, para avisar en su fila. */
   const [abriendoFicha, setAbriendoFicha] = useState<string | null>(null);
+  /** Gente de la pestana de seguidores o de seguidos. */
+  const [listaSeguir, setListaSeguir] = useState<PerfilPublico[]>([]);
+  const [cargandoSeguir, setCargandoSeguir] = useState(false);
   const [editarNombre, setEditarNombre] = useState(false);
   const [busquedaSocial, setBusquedaSocial] = useState('');
   const [resultadosSociales, setResultadosSociales] = useState<PerfilConRelacion[]>([]);
@@ -237,6 +284,27 @@ export function PerfilScreen({
   }), []);
 
   useEffect(() => accountClient.subscribeSocial(setComunidad), []);
+
+  /*
+    Las listas de seguidores y seguidos se piden al abrir su pestana.
+    `cuenta` esta entre las dependencias a proposito: al seguir o dejar de
+    seguir cambia la sesion —los contadores viven en ella—, asi que la lista
+    se vuelve a pedir sola y no hace falta refrescarla a mano.
+  */
+  useEffect(() => {
+    if (!cuenta || (tab !== 'seguidores' && tab !== 'siguiendo')) return undefined;
+    let vigente = true;
+    setCargandoSeguir(true);
+    const pedir = tab === 'seguidores' ? accountClient.misSeguidores() : accountClient.misSeguidos();
+    void pedir.then((gente) => {
+      if (!vigente) return;
+      setListaSeguir(gente);
+      setCargandoSeguir(false);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [tab, cuenta]);
 
   useEffect(() => {
     const query = busquedaSocial.trim();
@@ -438,14 +506,22 @@ export function PerfilScreen({
           </aside>
         </section>
 
+        {/*
+          Estos tres numeros eran un guion fijo. Los dos primeros ya se pueden
+          contar —el cliente lleva un oyente sobre cada coleccion— y el tercero
+          sale de la lista de amigos que ya estaba cargada. Sin cuenta siguen
+          siendo un guion, porque entonces de verdad no hay nada que contar.
+        */}
         <div className="perfil-social-cifras" aria-label="Resumen social">
-          {([
-            ['seguidores', 'Seguidores'],
-            ['siguiendo', 'Siguiendo'],
-            ['amigos', 'Amigos'],
-          ] as const).map(([destino, label]) => (
+          {(
+            [
+              ['seguidores', 'Seguidores', cuenta ? cuenta.perfil.seguidores : null],
+              ['siguiendo', 'Siguiendo', cuenta ? cuenta.perfil.siguiendo : null],
+              ['amigos', 'Amigos', cuenta ? comunidad.amigos.length : null],
+            ] as [PerfilTab, string, number | null][]
+          ).map(([destino, label, cifra]) => (
             <button className="perfil-social-cifra" key={destino} onClick={() => setTab(destino)}>
-              <span aria-hidden="true">—</span>
+              <span>{cifra === null ? '—' : cifra}</span>
               <small>{label}</small>
             </button>
           ))}
@@ -570,6 +646,8 @@ export function PerfilScreen({
                         {perfil.avatar ? <img src={perfil.avatar} alt="" /> : <span className="social-avatar">{perfil.nombre.slice(0, 1).toUpperCase()}</span>}
                         <span><strong>{perfil.nombre}</strong><small>@{perfil.usuario}</small></span>
                       </button>
+                      <div className="social-acciones">
+                      <BotonSeguir id={perfil.id} sigo={perfil.relacion.loSigo} />
                       {perfil.relacion.amistad === 'amigos' ? <span className="social-estado">Amigos</span>
                         : perfil.relacion.amistad === 'pendiente-enviada' ? <span className="social-estado">Solicitud enviada</span>
                           : perfil.relacion.amistad === 'pendiente-recibida' ? (
@@ -578,9 +656,45 @@ export function PerfilScreen({
                               <button className="boton-texto" onClick={() => void responderSolicitudAmistad(perfil.id, false)}>Rechazar</button>
                             </div>
                           ) : <button className="chip" onClick={() => void enviarSolicitudAmistad(perfil.id)}>Agregar amigo</button>}
+                      </div>
                     </article>
                   ))}
                 </div>
+
+                {(tab === 'seguidores' || tab === 'siguiendo') && (
+                  <>
+                    <h3 className="panel-titulo social-subtitulo">
+                      {tab === 'seguidores'
+                        ? `Te siguen (${cuenta.perfil.seguidores})`
+                        : `Sigues a (${cuenta.perfil.siguiendo})`}
+                    </h3>
+                    {cargandoSeguir ? <p className="social-ayuda">Cargando…</p>
+                      : listaSeguir.length === 0 ? (
+                        <p className="social-ayuda">
+                          {tab === 'seguidores'
+                            ? 'Todavía no te sigue nadie. Cuando alguien te siga aparecerá aquí.'
+                            : 'Todavía no sigues a nadie. Búscalos arriba y pulsa Seguir.'}
+                        </p>
+                      ) : (
+                        <div className="social-lista">
+                          {listaSeguir.map((quien) => (
+                            <article className="social-jugador" key={quien.id}>
+                              <button
+                                type="button"
+                                className="social-jugador-datos social-jugador-abrir"
+                                onClick={() => void abrirFicha(quien)}
+                                aria-label={`Ver el perfil de ${quien.nombre}`}
+                              >
+                                {quien.avatar ? <img src={quien.avatar} alt="" /> : <span className="social-avatar">{quien.nombre.slice(0, 1).toUpperCase()}</span>}
+                                <span><strong>{quien.nombre}</strong><small>@{quien.usuario}</small></span>
+                              </button>
+                              <BotonSeguir id={quien.id} sigo={accountClient.sigoA(quien.id)} />
+                            </article>
+                          ))}
+                        </div>
+                      )}
+                  </>
+                )}
 
                 {tab === 'amigos' && (
                   <>
@@ -668,7 +782,13 @@ export function PerfilScreen({
         )}
       </div>
 
-      {ficha && <FichaJugador perfil={ficha} onCerrar={() => setFicha(null)} />}
+      {ficha && (
+        <FichaJugador
+          perfil={ficha}
+          sigo={accountClient.sigoA(ficha.id)}
+          onCerrar={() => setFicha(null)}
+        />
+      )}
     </div>
   );
 }

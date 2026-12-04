@@ -2416,6 +2416,35 @@ input[type='checkbox'] {
   color: #b32457;
 }
 
+/* Seguir ya pulsado: se apaga, para distinguir «Seguir» de «Siguiendo» de un
+   vistazo sin tener que leer la palabra. */
+.chip-siguiendo {
+  background: var(--vainilla);
+  color: var(--texto-suave);
+  border-color: var(--crema-borde);
+}
+
+.ficha-jugador-seguir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 2px solid var(--crema-borde);
+}
+
+.ficha-jugador-seguir span {
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.ficha-jugador-seguir strong {
+  color: var(--chocolate);
+}
+
 .ficha-jugador-bio {
   margin: 0.9rem 0 0;
   color: var(--texto-suave);

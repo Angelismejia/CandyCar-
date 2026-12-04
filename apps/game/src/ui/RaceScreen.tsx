@@ -285,8 +285,26 @@ export function RaceScreen({
   const character = getCharacter(options.playerCharacter);
   const track = getTrack(options.trackId);
 
+  /**
+   * ¿Se conduce con el dedo en esta misma pantalla?
+   *
+   * Importa para el HUD: los controles tactiles ocupan las dos esquinas de
+   * abajo, donde viven el minimapa y el velocimetro, y la hoja de estilos los
+   * sube cuando encuentra esta clase.
+   *
+   * No depende de `paused` ni de `finish` a proposito, aunque los controles si
+   * desaparezcan al pausar. Si dependiera, el minimapa bajaria y volveria a
+   * subir cada vez que se pausa la carrera, y un HUD que salta de sitio marea
+   * mas que un hueco vacio de un segundo.
+   */
+  const conDedo = dispositivoTactil && !mandoTelefono;
+
   return (
-    <div className={`carrera${youtubeMusic ? ' con-musica-youtube' : ''}`}>
+    <div
+      className={`carrera${youtubeMusic ? ' con-musica-youtube' : ''}${
+        conDedo ? ' carrera--tactil' : ''
+      }`}
+    >
       <canvas ref={canvasRef} className="lienzo" />
 
       {snapshot && snapshot.screenSplatter > 0 && (

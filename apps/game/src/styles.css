@@ -1528,6 +1528,21 @@ button {
   position: fixed;
   inset: 0;
   background: #000;
+
+  /* Conducir en el telefono es mantener el dedo pulsado y arrastrarlo, y ese
+     gesto es exactamente el que el movil entiende como «selecciona esto».
+     Al doblar aparecian las letras del HUD resaltadas y el menu de copiar
+     encima del juego. Se desactiva en toda la pantalla de carrera: aqui no
+     hay nada que copiar.
+
+     Los tres hacen falta. `user-select` es el estandar, `-webkit-user-select`
+     lo entienden los iPhone antiguos, y `-webkit-touch-callout` es el que
+     quita el menu de iOS, que aparece con el dedo mantenido aunque el texto
+     ya no se pueda seleccionar. El mando del telefono (apps/controller) hace
+     lo mismo en su `body`. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .lienzo {
@@ -3397,6 +3412,45 @@ input[type='checkbox'] {
   }
 }
 
+/* ---------------------------------------------------------------------------
+   El HUD cuando se conduce con los controles en pantalla
+
+   Los controles tactiles se dibujan en las dos esquinas de abajo, que es
+   justo donde estaban el minimapa (abajo izquierda) y el velocimetro con la
+   barra de nitro (abajo derecha). El resultado medido en un movil de 390x844
+   era que el volante tapaba 110x70 px del mapa y la columna del acelerador
+   cubria 97 de los 130 px del velocimetro: casi entero.
+
+   La solucion es subir las dos cajas por encima de los controles en lugar de
+   moverlas a otra esquina, porque las esquinas de arriba ya estan ocupadas
+   por la posicion, la vuelta, los tiempos y el boton de pausa.
+
+   `--alto-controles` es la altura que hay que dejar libre: la de la columna
+   mas alta, la derecha (objeto y rescate + derrape + gas). Se usa la misma
+   para las dos cajas para que queden alineadas, y se reduce en horizontal,
+   donde los botones son mas bajos.
+
+   Solo se aplica con la clase `carrera--tactil`, que la pantalla de carrera
+   pone unicamente cuando se juega con el dedo. En un PC el HUD no se mueve.
+--------------------------------------------------------------------------- */
+.carrera--tactil {
+  --alto-controles: 172px;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .carrera--tactil {
+    --alto-controles: 152px;
+  }
+}
+
+.carrera--tactil .hud-minimapa {
+  bottom: calc(1.1rem + var(--alto-controles));
+}
+
+.carrera--tactil .hud-velocimetro {
+  bottom: calc(1.1rem + var(--alto-controles));
+}
+
 /* Controles para conducir en la misma pantalla del teléfono. */
 .tactil {
   position: absolute;
@@ -3409,6 +3463,7 @@ input[type='checkbox'] {
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .tactil-izq,

@@ -39,6 +39,9 @@ body {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  /* En iOS, el dedo mantenido sobre el volante levanta el menu de copiar
+     aunque el texto ya no se pueda seleccionar. Esto lo quita. */
+  -webkit-touch-callout: none;
   /* Respeta la zona segura de los iPhone con muesca en horizontal. */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);

@@ -31,6 +31,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import {
+  LIMITES,
   validarClave,
   type PerfilConRelacion,
   type PerfilPublico,
@@ -43,6 +44,7 @@ import {
 } from '@candy-car/shared';
 import { auth, db, firebaseActivo, MOTIVO_SIN_FIREBASE } from './config.js';
 import {
+  editarPerfil,
   entrar as entrarFirebase,
   registrar as registrarFirebase,
   salir as salirFirebase,
@@ -353,6 +355,39 @@ class CuentaSocial {
     } catch (e) {
       return { ok: false, error: mensajeError(e) };
     }
+  }
+
+  /**
+   * Guarda la foto de perfil en la cuenta, y no solo en este aparato.
+   *
+   * La foto se guardaba unicamente en el `localStorage` del navegador que la
+   * elegia. Quien entraba con la misma cuenta en el movil y en el ordenador
+   * veia una foto distinta en cada uno —o ninguna—, y los amigos nunca veian
+   * la suya, porque la lista de amigos lee el perfil de la nube. El hueco
+   * estaba en la nube desde el principio y las reglas de Firestore ya
+   * aceptaban el campo: faltaba escribirlo.
+   */
+  async guardarAvatar(avatar: string | null): Promise<RespuestaCuenta> {
+    const actual = this.session;
+    if (!actual) return { ok: false, error: 'Entra en tu cuenta para guardar la foto.' };
+
+    // `editarPerfil` descarta en silencio una foto que no cumpla el formato o
+    // se pase de tamano. Aqui se comprueba antes para poder decir por que, en
+    // vez de dejar al jugador mirando una foto que no se ha guardado.
+    if (typeof avatar === 'string' && avatar.length > LIMITES.avatarMax) {
+      return { ok: false, error: 'La foto pesa demasiado para guardarla en tu cuenta.' };
+    }
+
+    const resultado = await editarPerfil(actual.perfil.id, { avatar });
+    if (!resultado.ok) {
+      return { ok: false, error: resultado.error ?? 'No se pudo guardar la foto.' };
+    }
+
+    // Se refleja en la sesion que ya esta en memoria para que la pantalla de
+    // perfil y la lista de amigos se enteren sin releer el perfil entero.
+    this.session = { ...actual, perfil: { ...actual.perfil, avatar } };
+    this.notify();
+    return { ok: true };
   }
 
   async logout(): Promise<void> {

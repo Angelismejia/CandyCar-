@@ -211,6 +211,19 @@ export function PerfilScreen({
     try {
       const dataUrl = await procesarAvatar(archivo);
       onChange({ avatar: dataUrl });
+
+      // Y a la cuenta, si hay una abierta: asi la foto acompana al jugador al
+      // movil o al ordenador y la ven sus amigos, en vez de quedarse en el
+      // navegador en el que la eligio. Sin cuenta se queda aqui, como antes.
+      if (cuenta) {
+        const guardada = await accountClient.guardarAvatar(dataUrl);
+        if (!guardada.ok) {
+          setErrorFoto(
+            guardada.error ??
+              'La foto se ve en este aparato, pero no se pudo guardar en tu cuenta.',
+          );
+        }
+      }
     } catch (e) {
       setErrorFoto(
         e instanceof ErrorAvatar ? e.message : 'No se pudo usar esa imagen. Prueba con otra.',

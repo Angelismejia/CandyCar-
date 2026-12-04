@@ -6,7 +6,7 @@
  * ajustes del jugador.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { TRACKS, championshipPointsFor, type CharacterId, type RaceResultRow, type TrackId } from '@candy-car/shared';
 import { MainMenu, type MenuAction } from './MainMenu.js';
 import { PerfilScreen, SettingsScreen } from './Menu.js';
@@ -22,6 +22,7 @@ import { CarreraOnline } from '../net/carreraOnline.js';
 import { loadSettings, saveSettings, type Settings } from '../util.js';
 import { loadLapGhost, loadProgression, saveProgression } from '../util.js';
 import { activarMusica, ajustarVolumenMusica } from '../audio/musicaFondo.js';
+import { accountClient } from '../firebase/cuentaSocial.js';
 
 interface CampeonatoState {
   round: number;
@@ -87,6 +88,43 @@ export function App(): JSX.Element {
       return next;
     });
   }, []);
+
+  /**
+   * La foto de perfil sigue a la cuenta, no al aparato.
+   *
+   * La foto se guardaba solo en este navegador. Entrar con la misma cuenta en
+   * el movil y en el ordenador daba una foto distinta en cada uno, y los
+   * amigos no veian ninguna, porque la lista de amigos lee el perfil de la
+   * nube y alli el campo estaba siempre vacio.
+   *
+   * Al abrir sesion se reconcilian los dos lados:
+   *
+   * - Si la cuenta tiene foto, manda ella: es la que el jugador vera entre
+   *   en el aparato en el que entre.
+   * - Si la cuenta no tiene y este aparato si, se sube la de aqui. Al reves
+   *   —dejar ganar siempre a la nube— borraria la foto que el jugador acaba
+   *   de poner la primera vez que entrase en su cuenta.
+   *
+   * No entra en bucle: despues de subirla, la sesion ya trae esa misma foto y
+   * la comparacion de abajo no cambia nada.
+   */
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+
+  useEffect(
+    () =>
+      accountClient.subscribe((sesion) => {
+        if (!sesion) return;
+        const enLaNube = sesion.perfil.avatar;
+        const enEsteAparato = settingsRef.current.avatar;
+        if (enLaNube) {
+          if (enLaNube !== enEsteAparato) patchSettings({ avatar: enLaNube });
+        } else if (enEsteAparato) {
+          void accountClient.guardarAvatar(enEsteAparato);
+        }
+      }),
+    [patchSettings],
+  );
 
   // Reproductor oculto: la canción suena en segundo plano, pero no se ve
   // ningún reproductor ni se reserva espacio en pantalla. En el móvil arranca

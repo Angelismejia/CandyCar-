@@ -7,13 +7,12 @@
  * plano, el que se escapa al principio gana siempre y el resto deja de jugar.
  *
  * El equilibrio está pensado para que ayudar al rezagado no sea un regalo:
- * el que va primero sigue teniendo escudo y trampas para defenderse.
+ * el que va primero sigue teniendo escudo y el charco para defenderse.
  */
 
 export type ItemId =
   | 'candy-rush'
   | 'sugar-shield'
-  | 'bubble-trap'
   | 'chocolate-splash'
   | 'mint-splatter'
   | 'lightning-pulse'
@@ -24,7 +23,6 @@ export type ItemId =
 export type ItemKind =
   | 'impulso' // acelera a quien lo usa
   | 'escudo' // protege de un golpe
-  | 'trampa' // se suelta detrás y se queda en la pista
   | 'mancha' // deja una zona resbaladiza
   | 'salpicadura' // cubre brevemente la vista de rivales que van delante
   | 'ataque'; // afecta a los rivales de alrededor
@@ -66,14 +64,6 @@ export const ITEMS: ItemDefinition[] = [
     kind: 'escudo',
     duration: 9,
     color: '#4de3ff',
-  },
-  {
-    id: 'bubble-trap',
-    name: 'Bubble Trap',
-    description: 'Suelta una burbuja detrás: quien la toca pierde el control.',
-    kind: 'trampa',
-    duration: 22,
-    color: '#8ab6ff',
   },
   {
     id: 'chocolate-splash',
@@ -138,8 +128,9 @@ interface Peso {
 
 const PESOS: Peso[] = [
   { id: 'sugar-shield', delante: 34, detras: 6 },
-  { id: 'bubble-trap', delante: 30, detras: 8 },
-  { id: 'chocolate-splash', delante: 22, detras: 10 },
+  // El charco hereda el peso de la burbuja, que se quito del juego: si no,
+  // quien va primero se quedaba sin nada con lo que defender la posicion.
+  { id: 'chocolate-splash', delante: 52, detras: 18 },
   { id: 'mint-splatter', delante: 1, detras: 13 },
   { id: 'candy-rush', delante: 12, detras: 26 },
   { id: 'frost-burst', delante: 2, detras: 18 },

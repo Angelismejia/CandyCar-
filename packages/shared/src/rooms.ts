@@ -126,7 +126,13 @@ export interface Snapshot {
    * ya están incluidas en esta foto y cuáles le quedan por volver a aplicar.
    */
   ack: Record<string, number>;
-  /** Obstáculos vivos: [id, tipo(0 burbuja/1 mancha), x, z]. */
+  /**
+   * Obstáculos vivos: [id, tipo, x, z].
+   *
+   * `tipo` siempre vale 1 (el charco). Habia tambien una burbuja, que se
+   * quito del juego; el hueco se mantiene en la trama para no cambiar el
+   * formato que ya hablan clientes y servidor.
+   */
   peligros: number[][];
   /** Golpes recientes: [índice de corredor, id de obstáculo, tiempo de carrera ms]. */
   obstacleHits: number[][];

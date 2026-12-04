@@ -228,8 +228,8 @@ export function App(): JSX.Element {
       case 'campeonato':
         setScreen('config-campeonato');
         break;
-      // Tienda, campeonato, garage y recompensas aún no existen: sus botones
-      // están deshabilitados en el menú, así que nunca llegan hasta aquí.
+      // Tienda, garage y recompensas aún no existen: sus botones están
+      // deshabilitados en el menú, así que nunca llegan hasta aquí.
       default:
         break;
     }

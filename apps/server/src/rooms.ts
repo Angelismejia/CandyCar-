@@ -322,7 +322,7 @@ export class Room {
       ack,
       peligros: sim.peligros.map((p) => [
         p.id,
-        p.tipo === 'burbuja' ? 0 : 1,
+        1,
         Math.round(p.x * 10) / 10,
         Math.round(p.z * 10) / 10,
       ]),

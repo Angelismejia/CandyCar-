@@ -32,7 +32,14 @@ export interface Moneda {
   disponibleEn: number;
 }
 
-export type TipoPeligro = 'burbuja' | 'mancha';
+/**
+ * Solo hay una cosa que un corredor pueda soltar: el charco.
+ *
+ * Habia tambien una burbuja que daba media vuelta a quien la tocaba. Se quito:
+ * la soltaba un rival justo delante de tus ruedas y no habia forma de
+ * esquivarla, asi que no castigaba conducir mal, castigaba ir detras.
+ */
+export type TipoPeligro = 'mancha';
 
 /** Obstáculo soltado por un corredor. */
 export interface Peligro {

@@ -46,9 +46,7 @@ export class PickupsVisual {
 
   private recursos: { dispose: () => void }[] = [];
   private dummy = new THREE.Object3D();
-  private geoBurbuja: THREE.SphereGeometry;
   private geoMancha: THREE.CircleGeometry;
-  private matBurbuja: THREE.MeshStandardMaterial;
   private matMancha: THREE.MeshStandardMaterial;
 
   constructor(
@@ -154,18 +152,6 @@ export class PickupsVisual {
     this.group.add(this.destellosMenta);
 
     // --- Obstáculos ---
-    this.geoBurbuja = guardar(new THREE.SphereGeometry(1.4, 16, 12));
-    this.matBurbuja = guardar(
-      new THREE.MeshStandardMaterial({
-        color: '#8ab6ff',
-        emissive: new THREE.Color('#4de3ff'),
-        emissiveIntensity: 0.5,
-        roughness: 0.1,
-        metalness: 0.1,
-        transparent: true,
-        opacity: 0.6,
-      }),
-    );
     this.geoMancha = guardar(new THREE.CircleGeometry(5.5, 24));
     this.matMancha = guardar(
       new THREE.MeshStandardMaterial({
@@ -249,7 +235,7 @@ export class PickupsVisual {
     tiempo: number,
     peligros: {
       id: number;
-      tipo: 'burbuja' | 'mancha';
+      tipo: 'mancha';
       x: number;
       y: number;
       z: number;
@@ -326,20 +312,11 @@ export class PickupsVisual {
       vistos.add(p.id);
       let malla = this.peligrosVivos.get(p.id);
       if (!malla) {
-        if (p.tipo === 'burbuja') {
-          malla = new THREE.Mesh(this.geoBurbuja, this.matBurbuja);
-          malla.position.set(p.x, p.y + 1.2, p.z);
-        } else {
-          malla = new THREE.Mesh(this.geoMancha, this.matMancha);
-          malla.rotation.x = -Math.PI / 2;
-          malla.position.set(p.x, p.y + 0.07, p.z);
-        }
+        malla = new THREE.Mesh(this.geoMancha, this.matMancha);
+        malla.rotation.x = -Math.PI / 2;
+        malla.position.set(p.x, p.y + 0.07, p.z);
         this.peligrosGroup.add(malla);
         this.peligrosVivos.set(p.id, malla);
-      }
-      if (p.tipo === 'burbuja') {
-        malla.position.y = p.y + 1.2 + Math.sin(tiempo * 3 + p.id) * 0.12;
-        malla.rotation.y = tiempo * 1.2;
       }
       // Parpadea el último segundo: avisa de que se va a esfumar.
       // Online no sabemos cuándo caduca (el servidor lo quita de la lista),

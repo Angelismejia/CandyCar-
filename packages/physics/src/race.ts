@@ -442,14 +442,8 @@ export class RaceSimulation {
         if (!tocando(this.track, d, lat, peligro.distance, peligro.lateral, peligro.radio)) {
           continue;
         }
-        if (peligro.tipo === 'burbuja') {
-          const afectado = applySpinOut(racer.sim, 1.3, racer.tuning);
-          this.events.push({ type: afectado ? 'golpe' : 'escudo-roto', racerId: id });
-          // La burbuja revienta al tocarla; la mancha se queda.
-          peligro.muereEn = 0;
-        } else {
-          applyLowGrip(racer.sim, 2.2);
-        }
+        // El charco no se gasta: se queda en la pista hasta que caduca.
+        applyLowGrip(racer.sim, 2.2);
       }
 
       // Fixed world hazards are simulated here on both server and offline client.
@@ -505,12 +499,11 @@ export class RaceSimulation {
         applyShield(racer.sim, def.duration);
         break;
 
-      case 'trampa':
       case 'mancha':
         this.peligros.push(
           soltarPeligro(
             this.track,
-            def.kind === 'trampa' ? 'burbuja' : 'mancha',
+            'mancha',
             id,
             racer.sim.projection.distance,
             racer.sim.projection.lateral,

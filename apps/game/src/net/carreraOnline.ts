@@ -86,7 +86,7 @@ export class CarreraOnline {
   elapsed = 0;
 
   /** Obstáculos vivos según el servidor. */
-  peligros: { id: number; tipo: 'burbuja' | 'mancha'; x: number; y: number; z: number }[] = [];
+  peligros: { id: number; tipo: 'mancha'; x: number; y: number; z: number }[] = [];
   obstacleHits: { racerIndex: number; obstacleId: number; timeMs: number }[] = [];
   cajasOcultas = new Set<number>();
   monedasOcultas = new Set<number>();
@@ -233,7 +233,7 @@ export class CarreraOnline {
     // Obstáculos y recogidas.
     this.peligros = s.peligros.map((p) => ({
       id: p[0]!,
-      tipo: p[1] === 0 ? 'burbuja' : 'mancha',
+      tipo: 'mancha',
       x: p[2]!,
       y: 0,
       z: p[3]!,

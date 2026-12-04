@@ -10,6 +10,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CANDY_KINGDOM,
+  ITEMS,
   NEUTRAL_INPUT,
   PHYSICS_STEP,
   getTrackGeometry,
@@ -211,36 +212,29 @@ describe('efectos de los objetos', () => {
     const yo = sim.getRacer('humano-1')!;
     const antes = yo.sim.projection.distance;
 
-    usar(sim, 'humano-1', 'bubble-trap');
+    usar(sim, 'humano-1', 'chocolate-splash');
 
     expect(sim.peligros).toHaveLength(1);
     const trampa = sim.peligros[0]!;
     expect(trampa.dueno).toBe('humano-1');
-    expect(trampa.tipo).toBe('burbuja');
+    expect(trampa.tipo).toBe('mancha');
     // Detrás: su distancia es menor que la del kart.
     expect(sim.track.signedDistanceDelta(antes, trampa.distance)).toBeLessThan(0);
     // Y su dueño es inmune un instante, para no atropellarse solo.
     expect(trampa.inmuneHasta).toBeGreaterThan(sim.elapsed);
   });
 
-  it('quien pisa una burbuja pierde el control', () => {
-    const sim = carreraHumanos(2);
-    arrancar(sim, 6);
-    usar(sim, 'humano-1', 'bubble-trap');
-
-    const victima = sim.getRacer('humano-2')!;
-    const trampa = sim.peligros[0]!;
-    // La movemos justo encima de la víctima.
-    trampa.distance = victima.sim.projection.distance;
-    trampa.lateral = victima.sim.projection.lateral;
-    trampa.inmuneHasta = 0;
-
-    sim.setInput('humano-2', { ...NEUTRAL_INPUT, throttle: 1 });
-    sim.fixedStep(PHYSICS_STEP);
-
-    expect(victima.sim.state.spinOutTime).toBeGreaterThan(0.5);
-    // La burbuja revienta al tocarla.
-    expect(sim.peligros).toHaveLength(0);
+  it('la burbuja ya no existe: nunca sale como objeto', () => {
+    // Daba media vuelta a quien la tocaba y la soltaba un rival justo delante
+    // de tus ruedas, sin forma de esquivarla. Se quito del juego; este test
+    // esta para que no vuelva por descuido.
+    const random = seededRandom(11);
+    for (let posicion = 1; posicion <= 8; posicion++) {
+      for (let i = 0; i < 200; i++) {
+        expect(rollItem(posicion, 8, random)).not.toBe('bubble-trap');
+      }
+    }
+    expect(ITEMS.some((objeto) => objeto.id === ('bubble-trap' as ItemId))).toBe(false);
   });
 
   it('la mancha de chocolate reduce el agarre al que la pisa', () => {
@@ -313,7 +307,7 @@ describe('efectos de los objetos', () => {
   it('no se puede usar el mismo objeto dos veces', () => {
     const sim = carreraHumanos(1);
     arrancar(sim, 6);
-    usar(sim, 'humano-1', 'bubble-trap');
+    usar(sim, 'humano-1', 'chocolate-splash');
     expect(sim.peligros).toHaveLength(1);
 
     // Se mantiene el botón pulsado: no debe soltar una segunda trampa.
@@ -354,7 +348,6 @@ describe('reparto de objetos', () => {
     const validos: ItemId[] = [
       'candy-rush',
       'sugar-shield',
-      'bubble-trap',
       'chocolate-splash',
       'mint-splatter',
       'lightning-pulse',

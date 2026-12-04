@@ -83,10 +83,11 @@ Cómo se juega**.
 | | |
 |---|---|
 | 🏁 **6 mundos** | Reino de Caramelo · Paraíso Caribeño · Ciudad Neón · Montañas de Helado · Volcán de Chocolate · Ruta Galaxia |
+| 🎮 **5 modos** | Carrera rápida · Campeonato por puntos · Contrarreloj con fantasma · Conducción libre · Entrenamiento guiado |
 | 🏎️ **6 pilotos** | Cada uno con su kart y su manejo |
 | 💨 **Derrape con carga** | Aguanta el derrape y suelta para el mini-turbo |
 | ✈️ **Planeador** | Rampas que te lanzan y planeas hasta caer |
-| 🎁 **8 objetos** | Repartidos según tu posición: quien va último recibe ataque, quien va primero defensa |
+| 🎁 **7 objetos** | Repartidos según tu posición: quien va último recibe ataque, quien va primero defensa |
 | 🤖 **Rivales con IA** | Siguen la trazada, derrapan y usan objetos |
 | 🌐 **Multijugador** | Salas con código de 5 letras, servidor con autoridad |
 | 📱 **Jugar en el móvil** | Controles táctiles en pantalla o teléfono como volante inalámbrico |
@@ -225,9 +226,16 @@ poder clonar el repositorio y programar.
 ## Estado
 
 Hitos 1, 2 y 3 terminados: se corre en los seis mundos contra la IA, el móvil
-funciona como volante y el multijugador online está en pie. Quedan el hito 4
-(campeonato, contrarreloj, garaje, habilidades por piloto) y el hito 5
-(pantalla partida, audio, calidad gráfica).
+funciona como volante y el multijugador online está en pie.
+
+Del hito 4 ya está jugable casi todo — **campeonato** por puntos,
+**contrarreloj** con fantasma, **entrenamiento** guiado, **conducción libre** y
+los objetos—, además de las cuentas, los amigos y los seguidores, que no
+estaban en el plan. Falta lo que queda de ese hito: las **habilidades
+especiales de cada piloto** (hoy son solo texto en su ficha, no hacen nada) y
+el **garaje y la tienda**, que es lo único para lo que servirían las monedas
+que ya se acumulan. El hito 5 entero sigue pendiente: pantalla partida, audio
+y presets de calidad gráfica.
 
 El detalle, en [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 

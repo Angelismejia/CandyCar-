@@ -51,6 +51,33 @@ type Screen =
   | 'online'
   | 'carrera-online';
 
+/**
+ * A donde lleva el boton de atras del telefono desde cada pantalla.
+ *
+ * Es el mismo destino que el boton de volver de cada pantalla, copiado a
+ * mano porque el de volver vive dentro de cada componente y aqui hace falta
+ * saberlo desde fuera.
+ *
+ * Las pantallas de carrera no estan en la lista a proposito: en mitad de una
+ * carrera, un gesto de atras no puede tirar por la borda la partida. Alli el
+ * boton no hace nada y se sale con el boton de pausa.
+ */
+const PANTALLA_ANTERIOR: Partial<Record<Screen, Screen>> = {
+  modos: 'menu',
+  multijugador: 'menu',
+  personajes: 'menu',
+  perfil: 'menu',
+  ajustes: 'menu',
+  'config-carrera': 'menu',
+  'config-libre': 'menu',
+  'config-contrarreloj': 'modos',
+  'config-entrenamiento': 'modos',
+  'config-campeonato': 'modos',
+  telefono: 'multijugador',
+  online: 'multijugador',
+  'carrera-online': 'online',
+};
+
 export function App(): JSX.Element {
   const [screen, setScreen] = useState<Screen>('menu');
   const [settings, setSettings] = useState<Settings>(() => loadSettings());
@@ -125,6 +152,45 @@ export function App(): JSX.Element {
       }),
     [patchSettings],
   );
+
+  /**
+   * El boton de atras del telefono.
+   *
+   * El juego navega con estado de React y nunca tocaba el historial del
+   * navegador, asi que el boton de atras —o el gesto de deslizar desde el
+   * borde— se salia del juego entero desde cualquier pantalla. Comprobado:
+   * desde «Elige tu piloto» se iba a la pagina anterior. En la aplicacion
+   * instalada es peor, porque alli ese gesto la cierra.
+   *
+   * Se arregla con una entrada de guardia: al arrancar se mete una en el
+   * historial, y cada vez que se consume se repone. Asi el gesto siempre
+   * llega aqui y lo atiende la aplicacion, que retrocede una pantalla igual
+   * que el boton de volver.
+   *
+   * En el menu no se repone: alli no hay a donde volver dentro del juego, y
+   * lo que la persona espera es salir.
+   */
+  const pantallaRef = useRef(screen);
+  pantallaRef.current = screen;
+
+  useEffect(() => {
+    window.history.pushState({ candycar: true }, '');
+
+    const alVolver = (): void => {
+      const actual = pantallaRef.current;
+      if (actual === 'menu') return;
+
+      // Se repone la guardia antes de movernos, para que el siguiente gesto
+      // de atras vuelva a llegar hasta aqui.
+      window.history.pushState({ candycar: true }, '');
+
+      const anterior = PANTALLA_ANTERIOR[actual];
+      if (anterior) setScreen(anterior);
+    };
+
+    window.addEventListener('popstate', alVolver);
+    return () => window.removeEventListener('popstate', alVolver);
+  }, []);
 
   // Reproductor oculto: la canción suena en segundo plano, pero no se ve
   // ningún reproductor ni se reserva espacio en pantalla. En el móvil arranca

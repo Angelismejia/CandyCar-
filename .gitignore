@@ -29,3 +29,7 @@ tmp/
 
 # Datos del servidor local (cuentas, chats): NUNCA al repositorio
 data/
+
+# Lo que generan el empaquetado y el despliegue de Firebase
+dist-hosting/
+.firebase/

@@ -1,0 +1,30 @@
+// ============================================================================
+//  Comprobación de tipos de todo el repositorio
+//
+//  Este archivo no compila nada por sí mismo: `files` está vacío a propósito.
+//  Solo enumera los cinco proyectos para que `tsc -b` los recorra en orden,
+//  que es lo que hace `npm run typecheck`.
+//
+//  Faltaba, y por eso `npm run typecheck` fallaba con «Cannot read file
+//  tsconfig.json» desde el primer día. Lo que mantenía el repositorio sano era
+//  CI, que llamaba a `tsc` app por app con la lista escrita a mano.
+//
+//  El orden importa. `physics` importa de `shared`, así que `shared` va antes:
+//  comprobar `physics` a solas falla con TS6305 porque busca unos `.d.ts` que
+//  todavía no existen. `tsc -b` respeta las referencias de cada proyecto, de
+//  modo que basta con nombrarlos aquí.
+//
+//  Las dos librerías de `packages/` sí emiten (son `composite`) porque el
+//  resto las importa; las tres aplicaciones de `apps/` llevan `noEmit` y solo
+//  se revisan, ya que quien genera su JavaScript es Vite.
+// ============================================================================
+{
+  "files": [],
+  "references": [
+    { "path": "packages/shared" },
+    { "path": "packages/physics" },
+    { "path": "apps/game" },
+    { "path": "apps/controller" },
+    { "path": "apps/server" }
+  ]
+}

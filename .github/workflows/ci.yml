@@ -55,11 +55,11 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
+      # Antes esta lista estaba escrita a mano aqui, y se habia quedado corta:
+      # no miraba `packages/shared` ni `packages/physics`. Ahora llama al mismo
+      # comando que se usa en local, asi que no pueden volver a separarse.
       - name: Comprobar tipos
-        run: |
-          npx tsc --noEmit -p apps/game/tsconfig.json
-          npx tsc --noEmit -p apps/controller/tsconfig.json
-          npx tsc --noEmit -p apps/server/tsconfig.json
+        run: npm run typecheck
 
       - name: Pasar los tests
         run: npm test

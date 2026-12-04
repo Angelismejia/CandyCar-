@@ -725,8 +725,20 @@ export class RaceEngine {
           this.camaraDe(ev.racerId)?.addShake(0.32);
           break;
         case 'meta':
-          if (isPlayer) {
-            for (const cb of this.finishListeners) cb();
+          /*
+            En modo fiesta se espera a que lleguen TODOS los de esta
+            pantalla. Con la condicion de antes —solo el jugador 1— la
+            carrera se cerraba en cuanto cruzaba el primero y a los otros
+            tres se les cortaba a media vuelta.
+
+            Con un solo jugador se comporta igual que siempre: la lista
+            tiene un nombre y basta con que acabe el.
+          */
+          if (ev.racerId && this.playerIds.includes(ev.racerId)) {
+            const hanLlegadoTodos = this.playerIds.every((id) => this.corredorDe(id)?.finished);
+            if (hanLlegadoTodos) {
+              for (const cb of this.finishListeners) cb();
+            }
           }
           break;
         default:

@@ -139,7 +139,9 @@ para la muesca del iPhone.
 | **5** | Presets de calidad gráfica y más efectos de sonido. La pantalla partida y el modo fiesta ya están: hasta 4 móviles en un monitor |
 
 Detalles menores:
-- La calidad gráfica se guarda pero todavía no cambia el render.
+- La calidad gráfica sí cambia el render: ajusta el suavizado de bordes, la
+  resolución a la que se dibuja y si hay sombras. Lo que falta es afinar los
+  presets, no conectarlos.
 - El control de música suena y el de efectos también (los golpes contra los
   obstáculos se sintetizan con `AudioContext` en `RaceEngine`). Lo que falta es
   más variedad de efectos: motor, derrape y objetos siguen mudos.

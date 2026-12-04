@@ -118,30 +118,43 @@ export function Personajes({
 
               <div className="ficha-colores">
                 <span className="hud-etiqueta">Color del kart</span>
-                <div className="opciones" style={{ marginTop: '0.35rem' }}>
-                  {personaje.kartColors.map((color, i) => (
-                    <button
-                      key={color}
-                      className={`chip chip-color${seleccionado && i === settings.kartColor ? ' activo' : ''}`}
-                      style={{ background: color }}
-                      onClick={() => onChange({ character: personaje.id as CharacterId, kartColor: i })}
-                      aria-label={`Elegir color ${i + 1} para ${personaje.name}`}
-                      aria-pressed={seleccionado && i === settings.kartColor}
-                    />
-                  ))}
+                {/*
+                  El boton de elegir va aqui, al lado de los colores, y no al
+                  final de la ficha.
+
+                  Donde estaba antes quedaba el ultimo de una tarjeta larga:
+                  en un movil en horizontal caia a 130 px por debajo del borde
+                  de la pantalla y habia que desplazarse para encontrarlo, asi
+                  que se podia recorrer los seis pilotos sin ver nunca como se
+                  elige uno. Al lado de los colores entra en el mismo sitio en
+                  el que ya se esta tocando para personalizar el kart.
+                */}
+                <div className="ficha-colores-fila">
+                  <div className="opciones">
+                    {personaje.kartColors.map((color, i) => (
+                      <button
+                        key={color}
+                        className={`chip chip-color${seleccionado && i === settings.kartColor ? ' activo' : ''}`}
+                        style={{ background: color }}
+                        onClick={() => onChange({ character: personaje.id as CharacterId, kartColor: i })}
+                        aria-label={`Elegir color ${i + 1} para ${personaje.name}`}
+                        aria-pressed={seleccionado && i === settings.kartColor}
+                      />
+                    ))}
+                  </div>
+
+                  <button
+                    className={`boton-elegir-piloto${seleccionado ? ' elegido' : ''}`}
+                    onClick={() => {
+                      if (seleccionado) return;
+                      elegirPersonaje();
+                    }}
+                    aria-pressed={seleccionado}
+                  >
+                    {seleccionado ? 'Elegido' : 'Elegir'}
+                  </button>
                 </div>
               </div>
-
-              <button
-                className="boton-elegir-piloto"
-                onClick={() => {
-                  if (seleccionado) return;
-                  elegirPersonaje();
-                }}
-                aria-pressed={seleccionado}
-              >
-                Elegir
-              </button>
             </div>
           </section>
           <button

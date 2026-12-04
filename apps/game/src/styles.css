@@ -2479,19 +2479,87 @@ input[type='checkbox'] {
 .ficha-ilustracion { padding-bottom: 1.8rem; }
 .personajes-visor .ficha-ilustracion img { max-height: 64vh; object-fit: contain; }
 .personajes-visor .ficha-datos { min-width: 0; }
+/* ---------------------------------------------------------------------------
+   Los colores del kart y el boton de elegir, en la misma linea
+
+   Los colores ocupan poco mas de un tercio del ancho de la ficha, asi que a
+   su derecha sobraba sitio justo cuando el boton de elegir estaba fuera de
+   la pantalla por abajo. Van juntos.
+
+   `flex-wrap` esta para el caso de un piloto con muchos colores en una
+   pantalla estrecha: antes de encoger el boton, lo baja a su propia linea.
+--------------------------------------------------------------------------- */
+/* ---------------------------------------------------------------------------
+   El bloque de color se queda pegado al pie de la ficha
+
+   En horizontal la ficha del piloto no cabe entera —433 px de contenido en
+   229 px de alto— y se desplaza por dentro. Con el boton de elegir metido en
+   ella se seguia pudiendo recorrer los seis pilotos sin ver nunca como se
+   elige uno, aunque ya no estuviera el ultimo del todo.
+
+   Pegandolo al borde inferior, los colores y el boton estan siempre a la
+   vista y lo que se desplaza por detras es la descripcion del piloto, que es
+   lo que se lee una vez y no se vuelve a tocar.
+
+   Necesita fondo propio: si no, el texto que pasa por debajo se leeria a
+   traves. Es el mismo de la ficha.
+--------------------------------------------------------------------------- */
+.ficha-colores {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-top: 0.5rem;
+  background: var(--blanco-calido);
+  box-shadow: 0 -9px 12px -9px rgba(81, 40, 23, 0.3);
+}
+
+.ficha-colores-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+}
+
+.ficha-colores-fila .opciones {
+  margin-top: 0;
+}
+
 .boton-elegir-piloto {
-  align-self: flex-start;
-  margin-top: 0.85rem;
-  padding: 0.58rem 1rem;
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 0.6rem 1.15rem;
   border: 2px solid var(--color-piloto);
   border-radius: 999px;
-  background: var(--blanco-calido);
-  color: var(--chocolate);
-  font: 800 0.82rem/1 var(--texto-fuente);
+  /* Relleno del color del piloto y no solo el borde: antes era un boton
+     blanco con un filo de color y se leia como un texto mas de la ficha. */
+  background: var(--color-piloto);
+  color: #fffaf3;
+  font: 900 0.86rem/1 var(--texto-fuente);
+  text-shadow: 0 1px 2px rgba(81, 40, 23, 0.35);
+  box-shadow: 0 3px 0 rgba(81, 40, 23, 0.22), 0 6px 14px rgba(81, 40, 23, 0.2);
   transition: transform 0.16s var(--suave), background 0.16s ease;
 }
 
 .boton-elegir-piloto:hover { transform: translateY(-2px); }
+
+/* Ya elegido: se apaga y se marca, para que se note que la pulsacion hizo
+   algo. Antes el boton quedaba exactamente igual antes y despues. */
+.boton-elegir-piloto.elegido {
+  background: var(--blanco-calido);
+  color: var(--chocolate);
+  text-shadow: none;
+  box-shadow: none;
+  cursor: default;
+}
+
+.boton-elegir-piloto.elegido::before {
+  content: '✓ ';
+  font-weight: 900;
+}
+
+.boton-elegir-piloto.elegido:hover { transform: none; }
 
 .selector-acciones,
 .setup-acciones {
@@ -2741,7 +2809,7 @@ input[type='checkbox'] {
   .personajes-visor .ficha-stats .stat { margin: 0.18rem 0; font-size: 0.76rem; }
   .personajes-visor .ficha-colores { margin-top: 0.35rem; }
   .personajes-visor .ficha-colores .chip-color { width: 30px; height: 30px; }
-  .boton-elegir-piloto { margin-top: 0.4rem; padding: 0.5rem 0.85rem; }
+  .boton-elegir-piloto { padding: 0.5rem 0.9rem; font-size: 0.8rem; }
   .selector-ayuda { max-width: 42%; font-size: 0.7rem; text-align: right; }
   .selector-acciones .boton-grande,
   .setup-acciones .boton-grande { padding: 0.72rem 1rem; font-size: 0.96rem; }

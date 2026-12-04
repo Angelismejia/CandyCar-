@@ -266,9 +266,19 @@ export async function enviarMensaje(
   try {
     // El documento del chat guarda quiénes son los miembros; de ahí sacan las
     // reglas quién puede leer y escribir.
+    // El documento de la conversacion guarda ademas un adelanto del ultimo
+    // mensaje. Sin el, pintar la lista de amigos con «de que iba esto»
+    // obligaria a leerse los mensajes de cada conversacion; asi es una
+    // lectura por amigo y ya.
     await setDoc(
       doc(base, 'chats', chat),
-      { miembros: [yo, otro].sort(), actualizado: serverTimestamp() },
+      {
+        miembros: [yo, otro].sort(),
+        actualizado: serverTimestamp(),
+        ultimoTexto: limpio.slice(0, 80),
+        ultimoAutor: yo,
+        ultimoEnviado: Date.now(),
+      },
       { merge: true },
     );
 

@@ -92,7 +92,7 @@ Cómo se juega**.
 | 🌐 **Multijugador** | Salas con código de 5 letras, hasta 8 corredores, servidor con autoridad |
 | 🛋️ **Modo fiesta** | Hasta 4 móviles en una misma pantalla, a pantalla partida |
 | 📱 **Jugar en el móvil** | Controles táctiles en pantalla o teléfono como volante inalámbrico |
-| 👥 **Perfil y amigos** | Cuenta opcional, amigos, seguidores y solicitudes en tiempo real |
+| 👥 **Perfil y amigos** | Cuenta opcional, amigos, seguidores, solicitudes y **chat**, todo en tiempo real |
 | 📥 **Instalable** | Se añade a la pantalla de inicio y se abre como una app, sin barra del navegador |
 
 ---
@@ -245,11 +245,10 @@ El detalle, en [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 Ningún botón del menú miente: lo que todavía no existe aparece atenuado con la
 etiqueta del hito en el que llega.
 
-**Escrito pero sin pantalla:** el chat entre amigos. El motor está en
-[`apps/game/src/firebase/social.ts`](apps/game/src/firebase/social.ts) y las
-reglas de Firestore que lo protegen ya están puestas y desplegadas, pero no hay
-todavía ninguna ventana desde la que escribir, así que no se anuncia arriba
-como si se pudiera usar.
+El chat entre amigos ya tiene pantalla: se abre desde la ficha de cualquier
+amigo o desde el botón **Escribir** de la lista, y los mensajes llegan solos,
+sin recargar. Solo se puede escribir entre amigos, y eso lo imponen las reglas
+de Firestore, no la interfaz.
 
 ---
 

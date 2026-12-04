@@ -6,7 +6,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { ITEMS, TRACKS, getCharacter, type TrackId } from '@candy-car/shared';
+import { ITEMS, LIMITES, TRACKS, getCharacter, type TrackId } from '@candy-car/shared';
 import type { PerfilConRelacion, PerfilPublico } from '@candy-car/shared';
 import { formatTime, loadProgression, type Settings } from '../util.js';
 import { CabeceraPantalla } from './Submenus.js';
@@ -14,6 +14,7 @@ import { ErrorAvatar, procesarAvatar } from './avatar.js';
 import { retratoDe } from './retratos.js';
 import { BotonInstalar } from './BotonInstalar.js';
 import { accountClient } from '../firebase/cuentaSocial.js';
+import type { MensajeChat } from '../firebase/social.js';
 
 function IconoOjo(): JSX.Element {
   return (
@@ -79,6 +80,150 @@ function CampoContrasena({
 type PerfilTab = 'resumen' | 'records' | 'seguidores' | 'siguiendo' | 'amigos' | 'cuenta';
 
 /**
+ * Conversación con un amigo.
+ *
+ * El motor y las reglas estaban escritos desde el principio y no los
+ * llamaba nadie: esto es la pantalla que faltaba.
+ *
+ * Es en vivo de verdad. `observarChatCon` deja a Firestore empujando cada
+ * mensaje en cuanto se escribe, igual que las solicitudes de amistad; no se
+ * pregunta cada pocos segundos.
+ *
+ * Solo se puede escribir entre amigos, y eso no lo decide esta pantalla: lo
+ * imponen las reglas de Firestore, asi que tampoco se puede saltar llamando
+ * a la base de datos por fuera del juego.
+ */
+function ChatAmigo({
+  amigo,
+  yoId,
+  onCerrar,
+}: {
+  amigo: PerfilPublico;
+  yoId: string;
+  onCerrar: () => void;
+}): JSX.Element {
+  const [mensajes, setMensajes] = useState<MensajeChat[]>([]);
+  const [texto, setTexto] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState('');
+  const finLista = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    accountClient.marcarChatLeido(amigo.id);
+    return accountClient.observarChatCon(amigo.id, setMensajes);
+  }, [amigo.id]);
+
+  // Al llegar uno nuevo, abajo del todo: una conversación se lee por el final.
+  useEffect(() => {
+    finLista.current?.scrollIntoView({ block: 'end' });
+  }, [mensajes.length]);
+
+  useEffect(() => {
+    const alTeclear = (evento: KeyboardEvent): void => {
+      if (evento.key === 'Escape') onCerrar();
+    };
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
+  }, [onCerrar]);
+
+  const enviar = async (): Promise<void> => {
+    const limpio = texto.trim();
+    if (!limpio || enviando) return;
+    setEnviando(true);
+    setError('');
+    // Se vacía la caja antes de que conteste el servidor: si se vaciara
+    // después, al escribir rápido se pierde lo tecleado mientras tanto.
+    setTexto('');
+    const r = await accountClient.enviarMensajeA(amigo.id, limpio);
+    if (!r.ok) {
+      setError(r.error ?? 'No se pudo enviar.');
+      setTexto(limpio);
+    }
+    setEnviando(false);
+  };
+
+  const hora = (ms: number): string =>
+    new Date(ms).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+  return (
+    <div
+      className="ficha-jugador"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="chat-titulo"
+      onClick={(evento) => {
+        if (evento.target === evento.currentTarget) onCerrar();
+      }}
+    >
+      <div className="ficha-jugador-caja chat-caja">
+        <button type="button" className="ficha-jugador-cerrar" onClick={onCerrar} aria-label="Cerrar">
+          ×
+        </button>
+
+        <header className="chat-cabecera">
+          {amigo.avatar ? (
+            <img className="chat-foto" src={amigo.avatar} alt="" />
+          ) : (
+            <span className="chat-foto social-avatar" aria-hidden="true">
+              {amigo.nombre.slice(0, 1).toUpperCase()}
+            </span>
+          )}
+          <div>
+            <h3 id="chat-titulo">{amigo.nombre}</h3>
+            <small>@{amigo.usuario}</small>
+          </div>
+        </header>
+
+        <div className="chat-mensajes" role="log" aria-live="polite">
+          {mensajes.length === 0 ? (
+            <p className="social-ayuda">
+              Todavía no os habéis escrito. Escribe lo primero aquí abajo.
+            </p>
+          ) : (
+            mensajes.map((m) => (
+              <div
+                key={m.id}
+                className={`chat-burbuja${m.autor === yoId ? ' chat-burbuja--mia' : ''}`}
+              >
+                <span>{m.texto}</span>
+                <small>{hora(m.enviado)}</small>
+              </div>
+            ))
+          )}
+          <div ref={finLista} />
+        </div>
+
+        {error && (
+          <p className="cuenta-error" role="alert">
+            {error}
+          </p>
+        )}
+
+        <form
+          className="chat-escribir"
+          onSubmit={(evento) => {
+            evento.preventDefault();
+            void enviar();
+          }}
+        >
+          <input
+            type="text"
+            value={texto}
+            onChange={(evento) => setTexto(evento.target.value)}
+            placeholder={`Escribe a ${amigo.nombre}…`}
+            maxLength={LIMITES.mensajeMax}
+            aria-label="Mensaje"
+          />
+          <button className="chip" type="submit" disabled={enviando || texto.trim().length === 0}>
+            {enviando ? '…' : 'Enviar'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/**
  * Boton de seguir / dejar de seguir.
  *
  * No guarda si sigue o no: se lo dan hecho. El cliente de cuentas tiene un
@@ -126,10 +271,14 @@ function BotonSeguir({ id, sigo }: { id: string; sigo: boolean }): JSX.Element {
 function FichaJugador({
   perfil,
   sigo,
+  esAmigo,
+  onEscribir,
   onCerrar,
 }: {
   perfil: PerfilPublico;
   sigo: boolean;
+  esAmigo: boolean;
+  onEscribir: () => void;
   onCerrar: () => void;
 }): JSX.Element {
   useEffect(() => {
@@ -193,6 +342,14 @@ function FichaJugador({
         </header>
 
         <div className="ficha-jugador-seguir">
+          {/* Escribir solo sale entre amigos: las reglas de Firestore no
+              dejan mandar mensajes a nadie mas, asi que ofrecerlo seria
+              enseñar un boton que falla. */}
+          {esAmigo && (
+            <button type="button" className="chip chip-escribir" onClick={onEscribir}>
+              Mensajes
+            </button>
+          )}
           <BotonSeguir id={perfil.id} sigo={sigo} />
           <span>
             <strong>{perfil.seguidores}</strong> seguidores ·{' '}
@@ -268,6 +425,8 @@ export function PerfilScreen({
   /** Id del jugador cuyo perfil se esta pidiendo, para avisar en su fila. */
   const [abriendoFicha, setAbriendoFicha] = useState<string | null>(null);
   /** Gente de la pestana de seguidores o de seguidos. */
+  /** Conversación abierta encima de todo, si hay alguna. */
+  const [chatCon, setChatCon] = useState<PerfilPublico | null>(null);
   const [listaSeguir, setListaSeguir] = useState<PerfilPublico[]>([]);
   const [cargandoSeguir, setCargandoSeguir] = useState(false);
   const [editarNombre, setEditarNombre] = useState(false);
@@ -711,7 +870,8 @@ export function PerfilScreen({
                     {comunidad.amigos.length === 0 ? <p className="social-ayuda">Todavía no tienes amigos. Búscalos arriba.</p> : (
                       <div className="social-lista">
                         {comunidad.amigos.map((amigo) => <article className="social-jugador" key={amigo.id}>
-                          <button type="button" className="social-jugador-datos social-jugador-abrir" onClick={() => void abrirFicha(amigo.id)} disabled={abriendoFicha === amigo.id} aria-label={`Ver el perfil de ${amigo.nombre}`}>{amigo.avatar ? <img src={amigo.avatar} alt="" /> : <span className="social-avatar">{amigo.nombre.slice(0, 1).toUpperCase()}</span>}<span><strong>{amigo.nombre}</strong><small>@{amigo.usuario} · {abriendoFicha === amigo.id ? 'Abriendo…' : amigo.presencia === 'desconectado' ? 'Desconectado' : amigo.presencia === 'en-carrera' ? 'En carrera' : 'En línea'}</small></span></button>
+                          <button type="button" className="social-jugador-datos social-jugador-abrir" onClick={() => void abrirFicha(amigo.id)} disabled={abriendoFicha === amigo.id} aria-label={`Ver el perfil de ${amigo.nombre}`}>{amigo.avatar ? <img src={amigo.avatar} alt="" /> : <span className="social-avatar">{amigo.nombre.slice(0, 1).toUpperCase()}</span>}<span><strong>{amigo.nombre}{amigo.sinLeer > 0 && <span className="punto-nuevo" aria-label="Mensajes nuevos" />}</strong><small>{abriendoFicha === amigo.id ? 'Abriendo…' : amigo.ultimoMensaje ? amigo.ultimoMensaje : `@${amigo.usuario} · ${amigo.presencia === 'desconectado' ? 'Desconectado' : amigo.presencia === 'en-carrera' ? 'En carrera' : 'En línea'}`}</small></span></button>
+                          <button type="button" className="chip chip-escribir" onClick={() => setChatCon({ id: amigo.id, usuario: amigo.usuario, nombre: amigo.nombre, avatar: amigo.avatar, personaje: 'candy', bio: '', creado: 0, stats: { carreras: 0, victorias: 0, podios: 0, mejorVueltaMs: null, monedas: 0 }, seguidores: 0, siguiendo: 0, presencia: amigo.presencia })} aria-label={`Escribir a ${amigo.nombre}`}>Escribir</button>
                         </article>)}
                       </div>
                     )}
@@ -786,8 +946,17 @@ export function PerfilScreen({
         <FichaJugador
           perfil={ficha}
           sigo={accountClient.sigoA(ficha.id)}
+          esAmigo={comunidad.amigos.some((a) => a.id === ficha.id)}
+          onEscribir={() => {
+            setChatCon(ficha);
+            setFicha(null);
+          }}
           onCerrar={() => setFicha(null)}
         />
+      )}
+
+      {chatCon && cuenta && (
+        <ChatAmigo amigo={chatCon} yoId={cuenta.perfil.id} onCerrar={() => setChatCon(null)} />
       )}
     </div>
   );

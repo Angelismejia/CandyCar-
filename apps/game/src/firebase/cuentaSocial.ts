@@ -52,9 +52,13 @@ import {
 } from './cuenta.js';
 import {
   dejarDeSeguir,
+  enviarMensaje,
+  idChat,
   listaSeguidores,
   listaSiguiendo,
+  observarChat,
   seguir,
+  type MensajeChat,
 } from './social.js';
 
 type Listener = (session: Sesion | null, connected: boolean) => void;
@@ -301,14 +305,46 @@ class CuentaSocial {
             const perfilSnap = await getDoc(doc(base, 'perfiles', documento.id));
             if (!perfilSnap.exists()) return null;
             const perfil = perfilSnap.data() as PerfilNube;
+
+            /*
+              Adelanto de la conversacion y aviso de mensaje nuevo.
+
+              Estos dos campos existian en el tipo desde el principio y
+              estaban puestos a `0` y `null` a mano, asi que la lista de
+              amigos nunca decia nada. Salen del documento del chat, que
+              guarda el ultimo texto: una lectura por amigo, en vez de
+              leerse los mensajes de todas las conversaciones.
+
+              Puede no existir —si nunca os habeis escrito— y las reglas
+              niegan leer un documento del que no eres miembro, asi que el
+              fallo se traga y la fila se queda sin adelanto.
+            */
+            let ultimoMensaje: string | null = null;
+            let sinLeer = 0;
+            try {
+              const chatSnap = await getDoc(doc(base, 'chats', idChat(uid, perfil.uid)));
+              const datos = chatSnap.data() as
+                | { ultimoTexto?: string; ultimoAutor?: string; ultimoEnviado?: number }
+                | undefined;
+              if (datos?.ultimoTexto) {
+                ultimoMensaje = datos.ultimoTexto;
+                const suyo = datos.ultimoAutor !== uid;
+                const cuando = datos.ultimoEnviado ?? 0;
+                // Solo avisa de lo que ha escrito el otro: lo mio ya lo he leido.
+                if (suyo && cuando > this.leidoHasta(perfil.uid)) sinLeer = 1;
+              }
+            } catch {
+              /* Sin conversacion todavia, o sin permiso: fila sin adelanto. */
+            }
+
             return {
               id: perfil.uid,
               usuario: perfil.usuario,
               nombre: perfil.nombre,
               avatar: perfil.avatar,
               presencia: presenciaDe(perfil),
-              sinLeer: 0,
-              ultimoMensaje: null,
+              sinLeer,
+              ultimoMensaje,
               ultimaActividad: perfil.ultimaActividad ?? 0,
             };
           }),
@@ -527,6 +563,66 @@ class CuentaSocial {
     const user = auth()?.currentUser;
     if (!user) return [];
     return this.perfilesPorId(await listaSiguiendo(user.uid));
+  }
+
+  // -----------------------------------------------------------------------
+  // Chat
+  // -----------------------------------------------------------------------
+
+  /**
+   * Escucha una conversacion en vivo.
+   *
+   * Firestore empuja cada mensaje en cuanto se escribe, igual que las
+   * solicitudes de amistad: no hay que preguntar cada pocos segundos. Solo
+   * se puede escribir entre amigos, y eso lo imponen las reglas del
+   * servidor, no esta pantalla.
+   */
+  observarChatCon(amigoId: string, cb: (mensajes: MensajeChat[]) => void): () => void {
+    const user = auth()?.currentUser;
+    if (!user) {
+      cb([]);
+      return () => undefined;
+    }
+    return observarChat(user.uid, amigoId, cb);
+  }
+
+  async enviarMensajeA(amigoId: string, texto: string): Promise<RespuestaCuenta> {
+    const user = auth()?.currentUser;
+    if (!user) return { ok: false, error: 'Entra en tu cuenta para escribir.' };
+    const r = await enviarMensaje(user.uid, amigoId, texto);
+    if (!r.ok) return { ok: false, error: r.error ?? 'No se pudo enviar.' };
+    // Lo que acabo de escribir no me cuenta como pendiente de leer.
+    this.marcarChatLeido(amigoId);
+    return { ok: true };
+  }
+
+  /**
+   * Apunta que ya se ha visto esta conversacion.
+   *
+   * Se guarda en este aparato y no en la nube a proposito: marcar lo leido
+   * seria una escritura en Firestore por cada vez que se abre un chat, y lo
+   * unico que se gana es un punto de aviso. Si entras desde otro aparato,
+   * como mucho vuelves a ver el aviso una vez.
+   */
+  marcarChatLeido(amigoId: string): void {
+    const user = auth()?.currentUser;
+    if (!user) return;
+    try {
+      localStorage.setItem(`candycar.chat.leido.${idChat(user.uid, amigoId)}`, String(Date.now()));
+    } catch {
+      /* Sin almacenamiento, el aviso sale de mas. No es grave. */
+    }
+    void this.cargarComunidad(user.uid);
+  }
+
+  private leidoHasta(amigoId: string): number {
+    const user = auth()?.currentUser;
+    if (!user) return 0;
+    try {
+      return Number(localStorage.getItem(`candycar.chat.leido.${idChat(user.uid, amigoId)}`) ?? 0);
+    } catch {
+      return 0;
+    }
   }
 
   async logout(): Promise<void> {

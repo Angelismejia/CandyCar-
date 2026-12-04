@@ -1560,6 +1560,29 @@ button {
   user-select: none;
 }
 
+/* ---------------------------------------------------------------------------
+   El hueco del boton de pausa
+
+   El boton de pausa vive en la esquina de arriba a la derecha, por encima del
+   HUD (z-index 30 contra 3), y ahi mismo estaba la caja de tiempos: le tapaba
+   48x48 px, justo encima de «Mejor». Pasaba en el movil y en el PC.
+
+   Esta medida es lo que ocupa el boton mas un dedo de aire, y la usan las
+   cajas de arriba a la derecha para apartarse de el. Esta aqui, y no repetida
+   en cada regla, porque si algun dia cambia el tamano del boton solo hay que
+   tocar un numero.
+--------------------------------------------------------------------------- */
+.hud {
+  --paso-pausa: 62px;
+}
+
+/* El boton se encoge a 44 px en pantallas muy estrechas; el hueco tambien. */
+@media (max-width: 380px) {
+  .hud {
+    --paso-pausa: 54px;
+  }
+}
+
 .hud-caja {
   position: absolute;
   background: rgba(255, 250, 243, 0.92);
@@ -1634,7 +1657,7 @@ button {
 
 .hud-tiempos {
   top: 1rem;
-  right: 1rem;
+  right: calc(1rem + var(--paso-pausa));
   text-align: right;
   min-width: 150px;
 }
@@ -2202,7 +2225,11 @@ input[type='checkbox'] {
     display: none;
   }
 
-  .hud-objeto {
+  /* `.hud .hud-objeto` y no `.hud-objeto` a secas: la regla base de la caja
+     esta mas abajo en este mismo archivo y, con la misma especificidad,
+     ganaba ella. Esta anulacion llevaba sin aplicarse desde que se escribio:
+     en el movil la caja seguia en `right: 11.5rem`. */
+  .hud .hud-objeto {
     right: 8.6rem;
     min-width: 96px;
   }
@@ -2211,6 +2238,53 @@ input[type='checkbox'] {
     padding: 0.3rem;
     transform: scale(0.78);
     transform-origin: bottom left;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   En vertical, los tiempos bajan una fila
+
+   Un movil en vertical no da de si a lo ancho: la posicion, la vuelta, el
+   objeto, los tiempos y el boton de pausa suman mas de 490 px de fila y la
+   pantalla tiene 390. Apartar los tiempos hacia la izquierda, que es lo que
+   se hace en horizontal y en el PC, solo cambia un choque por otro: se irian
+   encima de «Vuelta».
+
+   Asi que en vertical bajan una fila, debajo del boton de pausa, donde hay
+   sitio de sobra. Y el objeto se queda donde estaba, porque el hueco que se
+   le dejaba al boton ya no hace falta si los tiempos no estan a su lado.
+--------------------------------------------------------------------------- */
+@media (orientation: portrait) and (max-width: 780px) {
+  .hud-tiempos {
+    top: calc(1rem + var(--paso-pausa));
+    right: 1rem;
+  }
+
+  /* El objeto baja con ellos, al otro extremo de la misma fila. Arriba se
+     metia encima de «Vuelta» —53 px de la caja tapados— porque la posicion,
+     la vuelta y el objeto no caben juntos en 390 px. */
+  .hud .hud-objeto {
+    top: calc(1rem + var(--paso-pausa));
+    right: auto;
+    left: 1rem;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   En horizontal de movil, los tiempos se van a la izquierda
+
+   La columna derecha de un movil tumbado esta llena: el boton de pausa
+   (52 px), el velocimetro (116 px) y los botones de conducir (144 px) suman
+   mas de los 390 px de alto que hay. No cabe una caja mas, ni bajandola ni
+   encogiendola.
+
+   Arriba, en cambio, sobran 280 px entre la posicion y la vuelta. Alli van.
+--------------------------------------------------------------------------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  .hud-tiempos {
+    top: 1rem;
+    right: auto;
+    left: calc(1rem + 78px);
   }
 }
 
@@ -3173,7 +3247,7 @@ input[type='checkbox'] {
 
 .hud-objeto {
   top: 1rem;
-  right: 11.5rem;
+  right: calc(11.5rem + var(--paso-pausa));
   min-width: 132px;
   text-align: center;
 }
